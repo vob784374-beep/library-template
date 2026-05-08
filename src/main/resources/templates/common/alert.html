@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!-- 
+        Reusable Alert Component Fragment
+        Usage: 
+        - Include this fragment where you want to show an alert
+        - Parameters: type (success, danger, warning, info, primary, secondary, light, dark), 
+                     message, title, dismissible, inline
+    -->
+    
+    <!-- Inline Alert (for use in forms/cards) -->
+    <div th:fragment="alert(type, message, title, dismissible)" 
+         th:class="${'custom-alert inline-alert alert-' + type + (dismissible ? ' alert-dismissible' : '')}" 
+         role="alert"
+         th:if="${message != null}">
+        
+        <th:block th:if="${title != null}">
+            <div class="alert-title" th:text="${title}"></div>
+        </th:block>
+        
+        <div class="alert-message" th:text="${message}"></div>
+        
+        <th:block th:if="${dismissible}">
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </th:block>
+    </div>
+    
+    <!-- Toast Alert (fixed position) -->
+    <div th:fragment="toast(type, message, title, autoHide)" 
+         th:class="${'custom-alert alert-' + type + ' toast-style'}" 
+         role="alert"
+         th:id="${'toast-' + #strings.randomAlphanumeric(8)}"
+         th:if="${message != null}"
+         th:attr="data-auto-hide=${autoHide}">
+        
+        <div class="alert-icon">
+            <th:block th:switch="${type}">
+                <i th:case="'success'" class="bi bi-check-circle-fill"></i>
+                <i th:case="'danger'" class="bi bi-x-circle-fill"></i>
+                <i th:case="'error'" class="bi bi-x-circle-fill"></i>
+                <i th:case="'warning'" class="bi bi-exclamation-triangle-fill"></i>
+                <i th:case="'info'" class="bi bi-info-circle-fill"></i>
+                <i th:case="'primary'" class="bi bi-bell-fill"></i>
+                <i th:case="'secondary'" class="bi bi-info-circle-fill"></i>
+                <i th:case="'light'" class="bi bi-info-circle-fill"></i>
+                <i th:case="'dark'" class="bi bi-info-circle-fill"></i>
+                <i th:case="*" class="bi bi-bell-fill"></i>
+            </th:block>
+        </div>
+        
+        <div class="alert-content">
+            <div class="alert-title" th:text="${title}"></div>
+            <div class="alert-message" th:text="${message}"></div>
+        </div>
+        
+        <button type="button" class="alert-close" aria-label="Close"></button>
+        
+        <th:block th:if="${autoHide != null and autoHide > 0}">
+            <div class="alert-progress"></div>
+        </th:block>
+    </div>
+    
+    <!-- Simple Alert with default title -->
+    <div th:fragment="simple(type, message)" 
+         th:class="${'custom-alert alert-' + type + ' toast-style'}" 
+         role="alert"
+         th:if="${message != null}">
+        
+        <div class="alert-icon">
+            <th:block th:switch="${type}">
+                <i th:case="'success'" class="bi bi-check-circle-fill"></i>
+                <i th:case="'danger'" class="bi bi-x-circle-fill"></i>
+                <i th:case="'error'" class="bi bi-x-circle-fill"></i>
+                <i th:case="'warning'" class="bi bi-exclamation-triangle-fill"></i>
+                <i th:case="'info'" class="bi bi-info-circle-fill"></i>
+                <i th:case="'primary'" class="bi bi-bell-fill"></i>
+                <i th:case="*" class="bi bi-bell-fill"></i>
+            </th:block>
+        </div>
+        
+        <div class="alert-content">
+            <div class="alert-message" th:text="${message}"></div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap-style standard alert -->
+    <div th:fragment="bootstrap(type, message, dismissible)" 
+         th:class="${'alert alert-' + type + (dismissible ? ' alert-dismissible fade show' : '')}" 
+         role="alert"
+         th:if="${message != null}">
+        
+        <th:block th:if="${dismissible}">
+            <strong th:if="${type == 'success'}" th:text="#{alert.title.success}"></strong>
+            <strong th:if="${type == 'danger'}" th:text="#{alert.title.error}"></strong>
+            <strong th:if="${type == 'error'}" th:text="#{alert.title.error}"></strong>
+            <strong th:if="${type == 'warning'}" th:text="#{alert.title.warning}"></strong>
+            <strong th:if="${type == 'info'}" th:text="#{alert.title.info}"></strong>
+            <strong th:if="${type == 'primary'}" th:text="#{alert.title.notification}"></strong>
+        </th:block>
+        
+        <span th:text="${message}"></span>
+        
+        <th:block th:if="${dismissible}">
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </th:block>
+    </div>
+    
+    <!-- Multi-message Alert -->
+    <div th:fragment="messages(messages, type)" 
+         th:class="${'custom-alert alert-' + type + ' toast-style'}" 
+         role="alert"
+         th:if="${messages != null and not #lists.isEmpty(messages)}">
+        
+        <div class="alert-icon">
+            <i th:if="${type == 'success'}" class="bi bi-check-circle-fill"></i>
+            <i th:if="${type == 'danger' or type == 'error'}" class="bi bi-x-circle-fill"></i>
+            <i th:if="${type == 'warning'}" class="bi bi-exclamation-triangle-fill"></i>
+            <i th:if="${type == 'info'}" class="bi bi-info-circle-fill"></i>
+        </div>
+        
+        <div class="alert-content">
+            <th:block th:each="msg : ${messages}">
+                <div class="alert-message" th:text="${msg}"></div>
+            </th:block>
+        </div>
+        
+        <button type="button" class="alert-close" aria-label="Close"></button>
+    </div>
+    
+    <!-- JavaScript Alert Functions -->
+    <script th:fragment="script" th:inline="javascript">
+        /**
+         * Show a toast notification
+         * @param {string} type - Alert type (success, error, warning, info, primary)
+         * @param {string} message - Alert message
+         * @param {string} title - Alert title (optional)
+         * @param {number} duration - Auto-hide duration in ms (0 to disable)
+         */
+        function showToast(type, message, title, duration) {
+            const container = document.querySelector('.alert-container');
+            if (!container) {
+                console.warn('Alert container not found. Make sure notifications fragment is included.');
+                return;
+            }
+            
+            const alertId = 'toast-' + Date.now();
+            const autoHide = duration !== undefined ? duration : 5000;
+            const alertTitle = title || getDefaultTitle(type);
+            
+            const alert = document.createElement('div');
+            alert.className = `custom-alert alert-${type} toast-style`;
+            alert.id = alertId;
+            alert.setAttribute('role', 'alert');
+            if (autoHide > 0) {
+                alert.setAttribute('data-auto-hide', autoHide);
+            }
+            
+            const icon = getIcon(type);
+            
+            alert.innerHTML = `
+                <div class="alert-icon"><i class="${icon}"></i></div>
+                <div class="alert-content">
+                    <div class="alert-title">${alertTitle}</div>
+                    <div class="alert-message">${message}</div>
+                </div>
+                <button type="button" class="alert-close" aria-label="Close"></button>
+                ${autoHide > 0 ? '<div class="alert-progress"></div>' : ''}
+            `;
+            
+            container.appendChild(alert);
+            
+            // Handle close
+            alert.querySelector('.alert-close').addEventListener('click', () => hideToast(alert));
+            if (autoHide > 0) {
+                setTimeout(() => hideToast(alert), autoHide);
+            }
+            
+            return alertId;
+        }
+        
+        function hideToast(alertOrId) {
+            const alert = typeof alertOrId === 'string' ? document.getElementById(alertOrId) : alertOrId;
+            if (alert) {
+                alert.classList.add('hiding');
+                setTimeout(() => alert.remove(), 300);
+            }
+        }
+        
+        function hideAllToasts() {
+            document.querySelectorAll('.custom-alert').forEach(hideToast);
+        }
+        
+        function getDefaultTitle(type) {
+            const titles = {
+                'success': '[[#{alert.title.success}]]',
+                'error': '[[#{alert.title.error}]]',
+                'danger': '[[#{alert.title.error}]]',
+                'warning': '[[#{alert.title.warning}]]',
+                'info': '[[#{alert.title.info}]]',
+                'primary': '[[#{alert.title.notification}]]'
+            };
+            return titles[type] || '[[#{alert.title.notification}]]';
+        }
+        
+        function getIcon(type) {
+            const icons = {
+                'success': 'bi bi-check-circle-fill',
+                'error': 'bi bi-x-circle-fill',
+                'danger': 'bi bi-x-circle-fill',
+                'warning': 'bi bi-exclamation-triangle-fill',
+                'info': 'bi bi-info-circle-fill',
+                'primary': 'bi bi-bell-fill'
+            };
+            return icons[type] || 'bi bi-bell-fill';
+        }
+        
+        // Convenience functions
+        function showSuccess(message, title, duration) {
+            return showToast('success', message, title, duration);
+        }
+        
+        function showError(message, title, duration) {
+            return showToast('error', message, title, duration);
+        }
+        
+        function showWarning(message, title, duration) {
+            return showToast('warning', message, title, duration);
+        }
+        
+        function showInfo(message, title, duration) {
+            return showToast('info', message, title, duration);
+        }
+        
+        function showPrimary(message, title, duration) {
+            return showToast('primary', message, title, duration);
+        }
+    </script>
+</body>
+</html>

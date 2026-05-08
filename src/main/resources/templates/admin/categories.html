@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{categories.title}">Categories Management</title>
+    <style>
+        .stat-card { border: none; border-radius: 1rem; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 1rem 2rem rgba(0,0,0,0.15); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem; }
+        .stat-icon i { font-size: 1.75rem; color: white; }
+        .stat-icon.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .stat-icon.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .stat-icon.orange { background: linear-gradient(135deg, #f5af19 0%, #f12711 100%); }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-1" th:text="#{categories.title}">Categories Management</h1>
+                <p class="text-muted mb-0 small">Organize your library books by categories</p>
+            </div>
+            <a th:if="${@securityService.hasPermission('EDIT_CATEGORIES')}" href="/admin/categories/new" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i><span th:text="#{categories.add}">Add New Category</span>
+            </a>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center py-3">
+                        <div class="stat-icon blue">
+                            <i class="bi bi-tags"></i>
+                        </div>
+                        <div class="stat-value text-primary" th:text="${#lists.size(categories)}">0</div>
+                        <div class="stat-label text-muted">Total Categories</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center py-3">
+                        <div class="stat-icon green">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <div class="stat-value text-success">Active</div>
+                        <div class="stat-label text-muted">Status</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center py-3">
+                        <div class="stat-icon orange">
+                            <i class="bi bi-arrow-up-circle"></i>
+                        </div>
+                        <div class="stat-value text-warning" th:text="${totalBooks ?: 0}">0</div>
+                        <div class="stat-label text-muted">Total Books</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div th:replace="common/dynamic-search :: search(${entityClass}, #{categories.search}, false, true, true)"></div>
+
+        <!-- Categories Table -->
+        <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4" style="width: 60px;">
+                                    <input type="checkbox" class="form-check-input" id="selectAllCategories">
+                                </th>
+                                <th th:text="#{categories.name.label}">Category Name</th>
+                                <th th:text="#{categories.description.label}">Description</th>
+                                <th>Book Count</th>
+                                <th class="text-end pe-4" style="width: 100px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody th:if="${categories != null and !categories.isEmpty()}">
+                            <tr th:each="category : ${categories}" class="align-middle">
+                                <td class="ps-4">
+                                    <input type="checkbox" class="form-check-input" th:id="'category_' + ${category.id}">
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary bg-opacity-10 rounded me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-tag text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <strong th:text="${category.name}"></strong>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td th:text="${category.description ?: '-'}"></td>
+                                <td>
+                                    <span class="badge bg-secondary" th:text="${category.bookCount ?: 0}">0</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end" th:if="${@securityService.hasPermission('EDIT_CATEGORIES') or @securityService.hasPermission('DELETE_CATEGORIES')}">
+                                            <li th:if="${@securityService.hasPermission('EDIT_CATEGORIES')}">
+                                                <a class="dropdown-item" th:href="@{/admin/categories/edit/{id}(id=${category.id})}">
+                                                    <i class="bi bi-pencil-square me-2 text-primary"></i>Edit
+                                                </a>
+                                            </li>
+                                            <li class="dropdown-divider" th:if="${@securityService.hasPermission('DELETE_CATEGORIES')}"></li>
+                                            <li th:if="${@securityService.hasPermission('DELETE_CATEGORIES')}">
+                                                <a class="dropdown-item text-danger" th:href="@{/admin/categories/delete/{id}(id=${category.id})}"
+                                                   onclick="return confirm(/*[[#{message.delete.confirm}]]*/ 'Are you sure?')">
+                                                    <i class="bi bi-trash me-2"></i>Delete
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody th:if="${categories == null or categories.isEmpty()}">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2 opacity-50"></i>
+                                    <span th:text="#{categories.no.categories}">No categories found</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Categories pagination" class="mt-4" th:if="${totalPages > 1}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/categories(page=${currentPage - 1}, search=${search}, sort=${sort}, order=${order})}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/categories(page=${i}, search=${search}, sort=${sort}, order=${order})}" th:text="${i + 1}"></a>
+                </li>
+                <li class="page-item" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/categories(page=${currentPage + 1}, search=${search}, sort=${sort}, order=${order})}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{categories.title}">View Category</title>
+    <style>
+        .stat-card { border: none; border-radius: 1rem; overflow: hidden; }
+        .detail-label { color: #6c757d; font-size: 0.8125rem; font-weight: 500; }
+        .detail-value { color: #212529; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center">
+                <a href="/admin/categories" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <div>
+                    <h4 class="mb-0" th:text="${category.name}">Category Name</h4>
+                </div>
+            </div>
+            <a th:href="@{/admin/categories/edit/{id}(id=${category.id})}" class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i><span th:text="#{categories.edit}">Edit</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body p-4 text-center">
+                        <div class="stat-icon blue mx-auto mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-tag" style="font-size: 2.5rem;"></i>
+                        </div>
+                        <h4 class="card-title" th:text="${category.name}"></h4>
+                        <span class="badge bg-success mb-3">Active</span>
+                        <hr>
+                        <div class="text-start">
+                            <div class="mb-3">
+                                <span class="detail-label d-block">Category ID</span>
+                                <span class="detail-value fs-5" th:text="${category.id}"></span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="detail-label d-block">Book Count</span>
+                                <span class="detail-value fs-5" th:text="${category.bookCount ?: 0}"></span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="detail-label d-block">Created At</span>
+                                <span class="detail-value" th:text="${#temporals.format(category.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-8">
+                <div class="card stat-card shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h5 class="section-header mb-3">Description</h5>
+                        <p class="card-text" th:text="${category.description ?: 'No description available'}"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

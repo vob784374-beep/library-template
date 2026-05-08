@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{readers.title}">Manage Readers</title>
+    <style>
+        .action-dropdown .dropdown-toggle::after {
+            display: none;
+        }
+        .action-btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            border-radius: 0.25rem;
+        }
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.375rem;
+        }
+        .table-action-cell {
+            white-space: nowrap;
+            width: 100px;
+        }
+        .action-divider {
+            margin: 0.25rem 0;
+        }
+        .dropdown-menu-end {
+            right: 0;
+            left: auto;
+        }
+        .action-icon-edit { color: #0d6efd; }
+        .action-icon-delete { color: #dc3545; }
+        .action-icon-view { color: #6c757d; }
+        .btn-outline-primary { border-color: #0d6efd; color: #0d6efd; }
+        .btn-outline-primary:hover { background-color: #0d6efd; color: white; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+            <div>
+                <h1 class="mb-1" th:text="#{readers.title}">Manage Readers</h1>
+                <p class="text-muted mb-0 small">Manage library readers and their information</p>
+            </div>
+            <a th:if="${@securityService.hasPermission('EDIT_READERS')}" href="/admin/readers/new" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i><span th:text="#{readers.add}">Add New Reader</span>
+            </a>
+        </div>
+        <div th:replace="common/dynamic-search :: search(${entityClass}, #{readers.search}, true, true, true)"></div>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4" style="width: 60px;">
+                                    <input type="checkbox" class="form-check-input" id="selectAllReaders">
+                                </th>
+                                <th th:text="#{readers.name.label}">Name</th>
+                                <th th:text="#{readers.email.label}">Email</th>
+                                <th th:text="#{readers.phone.label}">Phone</th>
+                                <th class="text-end pe-4" style="width: 80px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="reader : ${readers}" th:if="${readers != null}" class="align-middle">
+                                <td class="ps-4">
+                                    <input type="checkbox" class="form-check-input" th:id="'reader_' + ${reader.id}">
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary bg-opacity-10 rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-person text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <strong th:text="${reader.name}"></strong>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a th:href="'mailto:' + ${reader.email}" class="text-decoration-none">
+                                        <i class="bi bi-envelope me-1 text-muted"></i><span th:text="${reader.email}"></span>
+                                    </a>
+                                </td>
+                                <td>
+                                    <i class="bi bi-phone me-1 text-muted"></i><span th:text="${reader.phone}"></span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown action-dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Actions">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow" th:if="${@securityService.hasPermission('VIEW_READERS') or @securityService.hasPermission('EDIT_READERS') or @securityService.hasPermission('DELETE_READERS')}">
+                                            <li th:if="${@securityService.hasPermission('VIEW_READERS')}">
+                                                <a class="dropdown-item" th:href="@{/admin/readers/view/{id}(id=${reader.id})}">
+                                                    <i class="bi bi-eye me-2 text-secondary"></i><span th:text="#{books.view}">View Details</span>
+                                                </a>
+                                            </li>
+                                            <li th:if="${@securityService.hasPermission('EDIT_READERS')}">
+                                                <a class="dropdown-item" th:href="@{/admin/readers/edit/{id}(id=${reader.id})}">
+                                                    <i class="bi bi-pencil-square me-2 action-icon-edit"></i><span th:text="#{books.edit}">Edit</span>
+                                                </a>
+                                            </li>
+                                            <li class="dropdown-divider action-divider" th:if="${@securityService.hasPermission('EDIT_READERS') or @securityService.hasPermission('DELETE_READERS')}"></li>
+                                            <li th:if="${@securityService.hasPermission('DELETE_READERS')}">
+                                                <a class="dropdown-item text-danger" th:href="@{/admin/readers/delete/{id}(id=${reader.id})}" 
+                                                   onclick="return confirm(/*[[#{message.delete.confirm}]]*/ 'Are you sure?')">
+                                                    <i class="bi bi-trash me-2"></i><span th:text="#{readers.delete}">Delete</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${readers == null or readers.isEmpty()}">
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                                    <span th:text="#{readers.no.readers}">No readers found</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <nav aria-label="Readers pagination" class="mt-4" th:if="${totalPages > 0}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/readers(page=${currentPage - 1}, search=${search}, status=${status}, sort=${sort}, order=${order})}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/readers(page=${i}, search=${search}, status=${status}, sort=${sort}, order=${order})}" th:text="${i + 1}"></a>
+                </li>
+                <li class="page-item" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/readers(page=${currentPage + 1}, search=${search}, status=${status}, sort=${sort}, order=${order})}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</body>
+</html>

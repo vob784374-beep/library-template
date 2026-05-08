@@ -1,0 +1,39 @@
+# =============================================================================
+# Git Ignore - Environment-specific files that should NOT be committed
+# =============================================================================
+
+# Environment variables (contains secrets) - ONLY .env is gitignored
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+target/
+build/
+*.jar
+*.class
+
+# Logs
+*.log
+logs/
+
+# Uploads directory (contains user files)
+uploads/
+uploads-test/
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar

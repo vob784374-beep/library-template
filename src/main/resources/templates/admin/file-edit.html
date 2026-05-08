@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Edit File</title>
+    <link rel="stylesheet" th:href="@{/css/global.css}">
+    <link rel="stylesheet" th:href="@{/css/books.css}">
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1 class="h3 mb-0">Edit File</h1>
+                    <a th:href="@{/admin/files/{id}(id=${file.id})}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to File Details
+                    </a>
+                </div>
+
+                <!-- Success/Error Messages (Using global notifications) -->
+                <!-- Messages are now handled by common/notifications fragment -->
+
+                <!-- Edit Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">File Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/admin/files/{id}/edit(id=${file.id})}" method="post" th:object="${file}">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="name" class="form-label">Display Name</label>
+                                    <input type="text" class="form-control" id="name" name="name" th:value="${file.name}" required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="description" class="form-label">Description</label>
+                                    <textarea class="form-control" id="description" name="description" rows="3" th:text="${file.description}"></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="type" class="form-label">File Type</label>
+                                    <select class="form-select" id="type" name="type" required>
+                                        <option value="">Select file type</option>
+                                        <option th:each="fileType : ${fileTypes}"
+                                                th:value="${fileType}"
+                                                th:text="${fileType}"
+                                                th:selected="${file.type == fileType}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="category" class="form-label">Category</label>
+                                    <input type="text" class="form-control" id="category" name="category" th:value="${file.category != null ? file.category : ''}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="tags" class="form-label">Tags</label>
+                                    <input type="text" class="form-control" id="tags" name="tags" th:value="${file.tags != null ? file.tags : ''}" placeholder="Enter tags (optional)">
+                                    <div class="form-text">Separate multiple tags with commas</div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save"></i> Save Changes
+                                        </button>
+                                        <a th:href="@{/admin/files/{id}(id=${file.id})}" class="btn btn-secondary">
+                                            <i class="fas fa-times"></i> Cancel
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- File Info -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">File Details</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">File Name</label>
+                                <p class="mb-0" th:text="${file.fileName}"></p>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Content Type</label>
+                                <p class="mb-0" th:text="${file.contentType != null ? file.contentType : 'N/A'}"></p>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Size</label>
+                                <p class="mb-0">
+                                    <span th:if="${file.fileSize != null}"
+                                          th:text="${#numbers.formatDecimal(file.fileSize / 1024, 1, 2)} + ' KB'"></span>
+                                    <span th:if="${file.fileSize == null}">N/A</span>
+                                </p>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Storage</label>
+                                <p class="mb-0">
+                                    <span th:if="${file.isLocal}" class="badge bg-success">Local</span>
+                                    <span th:if="${!file.isLocal}" class="badge bg-info">Cloudinary</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

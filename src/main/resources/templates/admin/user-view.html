@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{user.view}">View User</title>
+    <style>
+        .detail-section-title { 
+            color: #495057; 
+            font-weight: 600; 
+            font-size: 0.875rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .detail-label { color: #6c757d; font-size: 0.8125rem; font-weight: 500; }
+        .detail-value { color: #212529; font-weight: 600; }
+        .data-highlight {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-left: 4px solid #0d6efd;
+        }
+        .avatar-circle {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            box-shadow: 0 0.5rem 1.5rem rgba(102, 126, 234, 0.4);
+        }
+        .avatar-circle i { font-size: 4.5rem; color: white; }
+        .role-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 1px solid #e9ecef;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            transition: all 0.2s;
+        }
+        .role-card:hover { 
+            transform: translateY(-3px);
+            box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,0.12); 
+        }
+        .role-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+        }
+        .role-icon i { font-size: 1.75rem; color: white; }
+        .permission-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            margin: 0.15rem;
+            font-weight: 500;
+        }
+        .user-name { font-size: 1.75rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center">
+                <a href="/admin/management/users" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left fs-5"></i>
+                </a>
+                <div>
+                    <h4 class="mb-0 text-secondary">User Details</h4>
+                </div>
+            </div>
+            <a th:href="@{/admin/management/users/edit/{id}(id=${user.id})}" class="btn btn-primary btn-lg">
+                <i class="bi bi-pencil me-2"></i><span th:text="#{action.edit}">Edit User</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- User Profile -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-lg h-100" style="border-radius: 1rem;">
+                    <div class="card-body text-center p-4">
+                        <!-- Avatar from Cloudinary or default icon -->
+                        <th:block th:if="${user.avatar != null}">
+                            <div class="mb-4">
+                                <img th:src="${user.avatar.externalUrl != null ? user.avatar.externalUrl : user.avatar.storagePath}" 
+                                     alt="User Avatar" 
+                                     style="width: 140px; height: 140px; border-radius: 50%; object-fit: cover; box-shadow: 0 0.5rem 1.5rem rgba(102, 126, 234, 0.4);">
+                            </div>
+                        </th:block>
+                        <th:block th:if="${user.avatar == null}">
+                            <div class="avatar-circle">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                        </th:block>
+                        <h3 class="user-name mb-2" th:text="${user.fullName}">Full Name</h3>
+                        <p class="text-muted mb-4" th:text="${user.username}">Username</p>
+                        
+                        <hr class="my-4">
+                        
+                        <div class="text-start">
+                            <div class="data-highlight mb-3">
+                                <span class="detail-label d-block">User ID</span>
+                                <span class="detail-value fs-5" th:text="${user.id}"></span>
+                            </div>
+                            <div class="data-highlight mb-0">
+                                <span class="detail-label d-block">Full Name</span>
+                                <span class="detail-value fs-5" th:text="${user.fullName}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Username Display -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-lg h-100" style="border-radius: 1rem;">
+                    <div class="card-body p-4 text-center">
+                        <div class="data-highlight mb-0">
+                            <span class="detail-label d-block">Username</span>
+                            <span class="detail-value fs-5" th:text="${user.username}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Roles & Permissions -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-lg h-100" style="border-radius: 1rem;">
+                    <div class="card-header bg-white py-3" style="border-radius: 1rem 1rem 0 0;">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-shield me-2"></i>Assigned Roles</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div th:if="${#lists.isEmpty(user.roles)}" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox display-3 d-block mb-2 opacity-50"></i>
+                            <span class="fs-5">No roles assigned to this user</span>
+                        </div>
+                        
+                        <div th:if="${!#lists.isEmpty(user.roles)}">
+                            <div class="role-card" th:each="role : ${user.roles}">
+                                <div class="d-flex align-items-start">
+                                    <div class="role-icon flex-shrink-0">
+                                        <i class="bi bi-shield-check"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h5 class="mb-1 fw-bold" th:text="${role.name}"></h5>
+                                        <p class="text-muted mb-2" th:text="${#lists.size(role.permissions)} + ' permissions assigned'"></p>
+                                        <div class="d-flex flex-wrap">
+                                            <span th:each="perm : ${role.permissions}" class="badge bg-info permission-badge" th:text="${perm.name}"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

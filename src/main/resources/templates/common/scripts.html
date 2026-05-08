@@ -1,0 +1,158 @@
+<div th:fragment="scripts">
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Fallback: Manual dropdown initialization in case Bootstrap JS fails to load -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait for Bootstrap to initialize, if not available, create minimal dropdown functionality
+            if (typeof bootstrap === 'undefined') {
+                console.warn('Bootstrap JS not loaded, using manual dropdown fallback');
+                var dropdownToggles = document.querySelectorAll('[data-bs-toggle="dropdown"]');
+                dropdownToggles.forEach(function(toggle) {
+                    toggle.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        var target = this.nextElementSibling;
+                        if (target && target.classList && target.classList.contains('dropdown-menu')) {
+                            // Close all other dropdowns
+                            document.querySelectorAll('.dropdown-menu.show').forEach(function(menu) {
+                                if (menu !== target) {
+                                    menu.classList.remove('show');
+                                }
+                            });
+                            // Toggle this dropdown
+                            target.classList.toggle('show');
+                        }
+                    });
+                });
+                
+                // Close dropdowns when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!e.target.closest('.dropdown')) {
+                        document.querySelectorAll('.dropdown-menu.show').forEach(function(menu) {
+                            menu.classList.remove('show');
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- jQuery (optional, for some plugins) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Alert CSS -->
+    <link rel="stylesheet" th:href="@{/css/alert.css}">
+
+    <!-- Theme Toggle JS -->
+    <script th:src="@{/js/theme.js}"></script>
+
+    <!-- Custom JavaScript -->
+    <script th:if="${#httpServletRequest.requestURI != '/login'}">
+        // Global functions
+        function confirmDelete(message) {
+            return confirm(message || 'Are you sure you want to delete this item?');
+        }
+
+        // Custom Alert Function
+        function showAlert(message, type, title) {
+            type = type || 'info';
+            title = title || getDefaultTitle(type);
+
+            const iconMap = {
+                'success': '<i class="bi bi-check-circle-fill"></i>',
+                'error': '<i class="bi bi-x-circle-fill"></i>',
+                'danger': '<i class="bi bi-x-circle-fill"></i>',
+                'warning': '<i class="bi bi-exclamation-triangle-fill"></i>',
+                'info': '<i class="bi bi-info-circle-fill"></i>'
+            };
+
+            const icon = iconMap[type] || iconMap['info'];
+
+            const alertHtml = `
+                <div class="custom-alert alert-${type} toast-style" role="alert" data-auto-hide="true">
+                    <div class="alert-icon">${icon}</div>
+                    <div class="alert-content">
+                        <div class="alert-title">${title}</div>
+                        <div class="alert-message">${message}</div>
+                    </div>
+                    <button type="button" class="alert-close" onclick="this.parentElement.remove()"></button>
+                    <div class="alert-progress"></div>
+                </div>
+            `;
+
+            // Create or get container
+            let container = document.querySelector('.alert-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'alert-container';
+                document.body.appendChild(container);
+            }
+
+            container.insertAdjacentHTML('beforeend', alertHtml);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                const alert = container.querySelector('.custom-alert:last-child');
+                if (alert) {
+                    alert.classList.add('hiding');
+                    setTimeout(() => alert.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        // Get default title based on type
+        function getDefaultTitle(type) {
+            const titles = {
+                'success': 'Thành công',
+                'error': 'Lỗi',
+                'danger': 'Lỗi',
+                'warning': 'Cảnh báo',
+                'info': 'Thông tin'
+            };
+            return titles[type] || 'Thông báo';
+        }
+
+        // Convenience functions
+        function showSuccess(message, title) {
+            showAlert(message, 'success', title);
+        }
+
+        function showError(message, title) {
+            showAlert(message, 'error', title);
+        }
+
+        function showWarning(message, title) {
+            showAlert(message, 'warning', title);
+        }
+
+        function showInfo(message, title) {
+            showAlert(message, 'info', title);
+        }
+
+        // Search functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            const clearSearchBtn = document.getElementById('clearSearch');
+
+            if (searchInput && clearSearchBtn) {
+                clearSearchBtn.addEventListener('click', function() {
+                    searchInput.value = '';
+                    // Trigger search or redirect
+                    const url = new URL(window.location);
+                    url.searchParams.delete('search');
+                    window.location.href = url.toString();
+                });
+
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        const url = new URL(window.location);
+                        url.searchParams.set('search', searchInput.value);
+                        url.searchParams.set('page', '0');
+                        window.location.href = url.toString();
+                    }
+                });
+            }
+        });
+    </script>
+</div>

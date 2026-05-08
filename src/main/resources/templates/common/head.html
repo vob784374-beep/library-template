@@ -1,0 +1,24 @@
+<head th:fragment="head">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" th:content="#{app.description}">
+    <meta name="author" th:content="#{app.author}">
+
+    <!-- Favicon Configuration -->
+    <link rel="icon" th:href="@{/images/favicon.ico}" type="image/x-icon">
+    <link rel="apple-touch-icon" th:href="@{/images/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon-32x32.png}" sizes="32x32">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon-16x16.png}" sizes="16x16">
+    <link rel="manifest" th:href="@{/site.webmanifest}">
+
+    <!-- Google Fonts for Vietnamese support -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+
+    <!-- Additional meta tags for security -->
+    <th:block th:if="${_csrf != null}">
+        <meta name="csrf-token" th:content="${_csrf.token}" />
+        <meta name="csrf-header" th:content="${_csrf.headerName}" />
+    </th:block>
+</head>

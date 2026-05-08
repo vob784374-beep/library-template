@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{tickets.title}">Support Tickets</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --warning-gradient: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+            --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .stat-card {
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 1rem 2rem rgba(0,0,0,0.15);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.75rem;
+        }
+        
+        .stat-icon i { font-size: 1.75rem; color: white; }
+        .stat-icon.blue { background: var(--primary-gradient); }
+        .stat-icon.green { background: var(--success-gradient); }
+        .stat-icon.orange { background: var(--warning-gradient); }
+        .stat-icon.cyan { background: var(--info-gradient); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+        }
+        
+        .custom-card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+        }
+        
+        .table-card thead th {
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            padding: 1rem;
+        }
+        
+        .table-card tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        
+        .table-card tbody tr:hover {
+            background: rgba(102, 126, 234, 0.03);
+        }
+        
+        .badge-status {
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.75rem;
+        }
+        
+        .status-open { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .status-pending { background: linear-gradient(135deg, #f5af19 0%, #f12711 100%); color: white; }
+        .status-resolved { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .status-closed { background: linear-gradient(135deg, #6c757d 0%, #495057 100%); color: white; }
+        
+        .priority-high { color: #dc3545; }
+        .priority-medium { color: #fd7e14; }
+        .priority-low { color: #28a745; }
+        
+        .search-box {
+            border: 2px solid #e9ecef;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+        }
+        
+        .search-box:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+        }
+        
+        .ticket-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-2 fw-bold text-dark">
+                    <i class="bi bi-ticket-perforated me-2 text-primary"></i>
+                    <span th:text="#{tickets.title}">Support Tickets</span>
+                </h1>
+                <p class="text-muted mb-0" th:text="#{tickets.subtitle}">Manage support tickets and fine receipts</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-light btn-icon" href="/admin/tickets/export/all" title="Export All PDF">
+                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                </a>
+                <button class="btn btn-light btn-icon" title="Export Excel">
+                    <i class="bi bi-file-earmark-excel text-success"></i>
+                </button>
+                <button class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-2"></i>
+                    <span th:text="#{tickets.add}">Create Ticket</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon blue">
+                            <i class="bi bi-ticket-fill"></i>
+                        </div>
+                        <div class="stat-value text-primary" th:text="${#lists.size(tickets)}">0</div>
+                        <div class="stat-label text-muted" th:text="#{tickets.total}">Total Tickets</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon cyan">
+                            <i class="bi bi-folder2-open"></i>
+                        </div>
+                        <div class="stat-value text-info" th:text="${#lists.size(tickets.?[status == 'OPEN'])}">0</div>
+                        <div class="stat-label text-muted" th:text="#{tickets.open}">Open</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon orange">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div class="stat-value text-warning" th:text="${#lists.size(tickets.?[status == 'PENDING'])}">0</div>
+                        <div class="stat-label text-muted" th:text="#{tickets.pending}">Pending</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon green">
+                            <i class="bi bi-check-circle-fill"></i>
+                        </div>
+                        <div class="stat-value text-success" th:text="${#lists.size(tickets.?[status == 'RESOLVED'])}">0</div>
+                        <div class="stat-label text-muted" th:text="#{tickets.resolved}">Resolved</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filter -->
+        <div th:replace="common/search :: search(#{tickets.search}, true, true, false, false, true)"></div>
+
+        <!-- Tickets Table -->
+        <div class="card custom-card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-card mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4" th:text="#{tickets.id}">ID</th>
+                                <th th:text="#{tickets.subject}">Subject</th>
+                                <th th:text="#{tickets.reader}">Reader</th>
+                                <th th:text="#{tickets.amount}">Amount</th>
+                                <th th:text="#{tickets.created.at}">Created At</th>
+                                <th th:text="#{tickets.status}">Status</th>
+                                <th th:text="#{tickets.priority}">Priority</th>
+                                <th class="text-end pe-4" th:text="#{tickets.actions}">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody th:if="${tickets != null and !tickets.isEmpty()}">
+                            <tr th:each="ticket : ${tickets}" class="align-middle">
+                                <td class="ps-4">
+                                    <strong th:text="'#' + ${ticket.id}"></strong>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="ticket-avatar me-3" th:classappend="${ticket.bookTitle != null} ? 'bg-primary bg-opacity-10 text-primary' : 'bg-warning bg-opacity-10 text-warning'">
+                                            <i class="bi" th:classappend="${ticket.bookTitle != null} ? 'bi-receipt' : 'bi-chat-dots'"></i>
+                                        </div>
+                                        <div>
+                                            <strong th:text="${ticket.bookTitle ?: ticket.subject}"></strong>
+                                            <br><small class="text-muted" th:text="${ticket.bookAuthor ?: ''}"></small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td th:text="${ticket.readerName ?: 'N/A'}"></td>
+                                <td>
+                                    <span class="fw-semibold text-success" th:text="${ticket.totalPrice != null ? (currentLocale.language == 'vi' ? #numbers.formatDecimal(ticket.totalPrice * 24500, 1, 'COMMA', 0, 'DEFAULT') : #numbers.formatDecimal(ticket.totalPrice, 1, 'DEFAULT', 0, 'DEFAULT')) + ' ' + currencySymbol : '-'}">0 ₫</span>
+                                </td>
+                                <td th:text="${ticket.createdAt != null ? #temporals.format(ticket.createdAt, dateTimeFormat) : '-'}"></td>
+                                <td>
+                                    <span class="badge badge-status" 
+                                          th:classappend="${ticket.status == 'RESOLVED'} ? 'status-resolved' : (${ticket.status == 'CLOSED'} ? 'status-closed' : (${ticket.status == 'PENDING'} ? 'status-pending' : 'status-open'))"
+                                          th:text="${#messages.msg('tickets.status.' + ticket.status.toLowerCase())}">
+                                    </span>
+                                </td>
+                                <td>
+                                    <i class="bi bi-chevron-up priority-high me-1" th:if="${ticket.totalPrice != null and ticket.totalPrice > 50}"></i>
+                                    <i class="bi bi-chevron-right priority-medium me-1" th:if="${ticket.totalPrice != null and ticket.totalPrice > 20 and ticket.totalPrice <= 50}"></i>
+                                    <i class="bi bi-chevron-down priority-low me-1" th:if="${ticket.totalPrice != null and ticket.totalPrice <= 20}"></i>
+                                    <span th:if="${ticket.totalPrice != null and ticket.totalPrice > 50}" th:text="#{tickets.priority.high}">High</span>
+                                    <span th:if="${ticket.totalPrice != null and ticket.totalPrice > 20 and ticket.totalPrice <= 50}" th:text="#{tickets.priority.medium}">Medium</span>
+                                    <span th:if="${ticket.totalPrice != null and ticket.totalPrice <= 20}" th:text="#{tickets.priority.low}">Low</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <a class="dropdown-item" th:href="@{/admin/tickets/{id}(id=${ticket.id})}">
+                                                    <i class="bi bi-eye me-2"></i><span th:text="#{tickets.view}">View</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" th:href="@{/admin/tickets/export/{id}/preview(id=${ticket.id})}">
+                                                    <i class="bi bi-file-earmark-pdf me-2 text-danger"></i><span th:text="#{reports.export.pdf}">Export PDF</span>
+                                                </a>
+                                            </li>
+                                            <li th:if="${ticket.status != 'RESOLVED' and ticket.status != 'CLOSED'}">
+                                                <a class="dropdown-item" th:href="@{/admin/tickets/{id}(id=${ticket.id})} + '#reply-section'">
+                                                    <i class="bi bi-reply me-2"></i><span th:text="#{tickets.reply}">Reply</span>
+                                                </a>
+                                            </li>
+                                            <li th:if="${ticket.status != 'RESOLVED'}">
+                                                <a class="dropdown-item" href="#">
+                                                    <i class="bi bi-check-circle me-2 text-success"></i><span th:text="#{tickets.resolve}">Resolve</span>
+                                                </a>
+                                            </li>
+                                            <li th:if="${ticket.status != 'CLOSED'}">
+                                                <a class="dropdown-item" href="#">
+                                                    <i class="bi bi-x-circle me-2 text-secondary"></i><span th:text="#{tickets.close}">Close</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody th:if="${tickets == null or tickets.isEmpty()}">
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2 opacity-50"></i>
+                                    <span th:text="#{tickets.no.tickets}">No tickets found</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

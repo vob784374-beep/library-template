@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{books.title}">Manage Books</title>
+    <link th:href="@{/css/books.css}" rel="stylesheet">
+    <style>
+        .action-dropdown .dropdown-toggle::after { display: none; }
+        .action-btn { padding: 0.25rem 0.5rem; font-size: 0.875rem; border-radius: 0.25rem; }
+        .table-action-cell { white-space: nowrap; width: 100px; }
+        .action-divider { margin: 0.25rem 0; }
+        .dropdown-menu-end { right: 0; left: auto; }
+        .action-icon-edit { color: #0d6efd; }
+        .action-icon-delete { color: #dc3545; }
+        .action-icon-view { color: #6c757d; }
+        
+        /* Category Pill Styles */
+        .categories-cell {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+        }
+        .category-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            border-radius: 12px;
+            white-space: nowrap;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .category-pill:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            cursor: help;
+        }
+        /* Color variations for categories */
+        .category-color-0 { background-color: #e3f2fd; color: #1976d2; border: 1px solid #90caf9; }
+        .category-color-1 { background-color: #f3e5f5; color: #7b1fa2; border: 1px solid #ce93d8; }
+        .category-color-2 { background-color: #e8f5e9; color: #388e3c; border: 1px solid #a5d6a7; }
+        .category-color-3 { background-color: #fff3e0; color: #f57c00; border: 1px solid #ffcc80; }
+        .category-color-4 { background-color: #fce4ec; color: #c2185b; border: 1px solid #f48fb1; }
+        .category-more {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+            <div>
+                <h1 class="mb-1" th:text="#{books.title}">Manage Books</h1>
+                <p class="text-muted mb-0 small" th:text="#{books.manage.description}">Manage library books and inventory</p>
+            </div>
+            <a th:if="${@securityService.hasPermission('EDIT_BOOKS')}" href="/admin/books/new" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i><span th:text="#{books.add}">Add New Book</span>
+            </a>
+        </div>
+        <div th:replace="common/dynamic-search :: search(${entityClass}, #{books.search}, true, true, true)"></div>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4" style="width: 60px;">
+                                    <input type="checkbox" class="form-check-input" id="selectAllBooks">
+                                </th>
+                                <th th:text="#{books.title.label}">Title</th>
+                                <th th:text="#{books.author.label}">Author</th>
+                                <th th:text="#{books.isbn.label}">ISBN</th>
+                                <th th:text="#{books.book.code}">Book Code</th>
+                                <th th:text="#{books.circulation}">Circulation</th>
+                                <th th:text="#{books.publication}">Publication</th>
+                                <th class="text-end pe-4" style="width: 80px;" th:text="#{books.actions}">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="book : ${books}" th:if="${books != null}" class="align-middle">
+                                <td class="ps-4">
+                                    <input type="checkbox" class="form-check-input" th:id="'book_' + ${book.id}">
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-success bg-opacity-10 rounded me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-book text-success"></i>
+                                        </div>
+                                        <div>
+                                            <strong th:text="${book.title}"></strong>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <i class="bi bi-person me-1 text-muted"></i><span th:text="${book.author}"></span>
+                                </td>
+                                <td>
+                                    <code class="bg-light px-2 py-1 rounded" th:text="${book.isbn}"></code>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary" th:text="${book.bookCode}"></span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${book.circulationStatus == 'AVAILABLE'} ? 'bg-success' : 
+                                                           (${book.circulationStatus == 'BORROWED'} ? 'bg-warning' : 
+                                                           (${book.circulationStatus == 'LOST'} ? 'bg-danger' : 'bg-secondary'))"
+                                          th:text="${#messages.msg('books.circulation.' + #strings.toLowerCase(book.circulationStatus ?: 'unknown'))}"></span>
+                                </td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${book.publicationStatus == 'PUBLISHED'} ? 'bg-success' : 
+                                                           (${book.publicationStatus == 'DRAFT'} ? 'bg-secondary' : 
+                                                            (${book.publicationStatus == 'PENDING'} ? 'bg-warning' : 'bg-info text-dark'))"
+                                          th:text="${#messages.msg('books.status.' + #strings.toLowerCase(book.publicationStatus ?: 'unknown'))}"></span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown action-dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" th:title="#{books.actions}">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow" th:if="${@securityService.hasPermission('VIEW_BOOKS')}">
+                                            <li th:if="${@securityService.hasPermission('VIEW_BOOKS')}">
+                                                <a class="dropdown-item" th:href="@{/admin/books/view/{bookCode}(bookCode=${book.bookCode})}">
+                                                    <i class="bi bi-eye me-2 text-secondary"></i><span th:text="#{books.view}">View Details</span>
+                                                </a>
+                                            </li>
+                                            <li th:if="${@securityService.hasPermission('EDIT_BOOKS')}">
+                                                <a class="dropdown-item" th:href="@{/admin/books/edit/{bookCode}(bookCode=${book.bookCode})}">
+                                                    <i class="bi bi-pencil-square me-2 action-icon-edit"></i><span th:text="#{books.edit}">Edit</span>
+                                                </a>
+                                            </li>
+                                            <li class="dropdown-divider action-divider" th:if="${@securityService.hasPermission('EDIT_BOOKS') or @securityService.hasPermission('DELETE_BOOKS')}"></li>
+                                            <li th:if="${@securityService.hasPermission('DELETE_BOOKS')}">
+                                                <a class="dropdown-item text-danger" th:href="@{/admin/books/delete/{bookCode}(bookCode=${book.bookCode})}" 
+                                                   onclick="return confirm(/*[[#{message.delete.confirm}]]*/ 'Are you sure?')">
+                                                    <i class="bi bi-trash me-2"></i><span th:text="#{books.delete}">Delete</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${books == null or books.isEmpty()}">
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                                    <span th:text="#{books.no.books}">No books found</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Keyset Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-4" th:if="${books != null and !books.isEmpty()}">
+            <div class="text-muted">
+                <span th:text="${books.size()}"></span> <span th:text="#{nav.books}"></span> <span th:text="#{books.books.shown}"></span>
+                <span th:if="${hasMore}" class="badge bg-success ms-2" th:text="#{message.loading}">More available</span>
+                <span th:unless="${hasMore}" class="badge bg-secondary ms-2" th:text="#{books.end.results}">End of results</span>
+            </div>
+            <nav aria-label="Books keyset pagination">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item">
+                        <a class="page-link" th:href="@{/admin/books(search=${search}, status=${status}, sort=${sort}, order=${order}, limit=${limit})}" aria-label="First">
+                            <i class="bi bi-skip-start"></i> <span th:text="#{message.first}">First</span>
+                        </a>
+                    </li>
+                    <li class="page-item" th:if="${lastId != null and lastId > 0}">
+                        <a class="page-link" th:href="@{/admin/books(search=${search}, status=${status}, sort=${sort}, order=${order}, limit=${limit})}" aria-label="Reset">
+                            <i class="bi bi-skip-backward"></i> <span th:text="#{books.reset}">Reset</span>
+                        </a>
+                    </li>
+                    <li class="page-item" th:if="${hasMore}">
+                        <a class="page-link" th:href="@{/admin/books(search=${search}, status=${status}, sort=${sort}, order=${order}, lastId=${lastId}, limit=${limit})}" aria-label="Next">
+                            <span th:text="#{message.next}">Next</span> <i class="bi bi-skip-end"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:unless="${hasMore}">
+                        <span class="page-link disabled" aria-label="#{common.sort.name}">
+                            <span th:text="#{message.no.more}">No more</span> <i class="bi bi-slash-circle"></i>
+                        </span>
+                    </li>
+                </ul>
+            </nav>
+            <div class="text-muted">
+                <small th:text="#{pagination.keyset.info}">Keyset pagination: ID-based cursor</small>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

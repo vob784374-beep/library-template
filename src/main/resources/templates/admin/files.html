@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>File Management</title>
+    <link rel="stylesheet" th:href="@{/css/global.css}">
+    <link rel="stylesheet" th:href="@{/css/books.css}">
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1 class="h3 mb-0">File Management</h1>
+                    <a th:href="@{/admin/files/upload}" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-plus"></i> Add File
+                    </a>
+                </div>
+
+                <!-- Success/Error Messages (Using global notifications) -->
+                <!-- Messages are now handled by common/notifications fragment -->
+
+                <!-- Search and Filter Form -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-4">
+                                <label for="search" class="form-label">Search</label>
+                                <input type="text" class="form-control" id="search" name="search"
+                                       th:value="${search}" placeholder="Search files...">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="type" class="form-label">File Type</label>
+                                <select class="form-select" id="type" name="type">
+                                    <option value="">All Types</option>
+                                    <option th:each="fileType : ${fileTypes}"
+                                            th:value="${fileType}"
+                                            th:text="${fileType}"
+                                            th:selected="${selectedType != null and selectedType == fileType}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="category" class="form-label">Category</label>
+                                <input type="text" class="form-control" id="category" name="category"
+                                       th:value="${selectedCategory}" placeholder="Enter category">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-outline-primary me-2">
+                                    <i class="bi bi-search"></i> Search
+                                </button>
+                                <a href="/admin/files" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-circle"></i> Clear
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Files Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Files (<span th:text="${#lists.size(files)}"></span>)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(files)}" class="text-center py-5">
+                            <i class="bi bi-folder fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No files found</h5>
+                            <p class="text-muted">Upload some files to get started.</p>
+                            <a th:href="@{/admin/files/upload}" class="btn btn-primary">
+                                <i class="bi bi-file-earmark-plus"></i> Add First File
+                            </a>
+                        </div>
+
+                        <div th:if="${!#lists.isEmpty(files)}" class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Size</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="file : ${files}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i th:class="'bi bi-file-earmark me-2'"></i>
+                                            <div>
+                                                <a th:href="@{/admin/files/{id}(id=${file.id})}"
+                                                   th:text="${file.name}" class="text-decoration-none"></a>
+                                                <br>
+                                                <small class="text-muted" th:text="${file.description}"></small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span th:text="${file.type}" class="badge bg-secondary"></span>
+                                    </td>
+                                    <td th:text="${file.category}"></td>
+                                    <td>
+                                        <span th:if="${file.fileSize != null}"
+                                              th:text="${#numbers.formatDecimal(file.fileSize / 1024, 1, 2)} + ' KB'"></span>
+                                        <span th:if="${file.fileSize == null}">N/A</span>
+                                    </td>
+                                    <td th:text="${#temporals.format(file.createdAt, dateTimeFormat)}"></td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a th:href="@{/admin/files/{id}/download(id=${file.id})}"
+                                               class="btn btn-sm btn-outline-primary" title="Download">
+                                                <i class="bi bi-download"></i>
+                                            </a>
+                                            <a th:href="@{/admin/files/{id}/edit(id=${file.id})}"
+                                               class="btn btn-sm btn-outline-secondary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form th:action="@{/admin/files/{id}/deactivate(id=${file.id})}"
+                                                  method="post" class="d-inline"
+                                                  onsubmit="return confirm('Are you sure you want to deactivate this file?')">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning" title="Deactivate">
+                                                    <i class="bi bi-eye-slash"></i>
+                                                </button>
+                                            </form>
+                                            <form th:action="@{/admin/files/{id}/delete(id=${file.id})}"
+                                                  method="post" class="d-inline"
+                                                  onsubmit="return confirm('Are you sure you want to permanently delete this file?')">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

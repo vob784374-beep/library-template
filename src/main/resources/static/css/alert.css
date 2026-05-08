@@ -1,0 +1,531 @@
+/* ==========================================================================
+   Custom Alert Component Styles
+   Enhanced Bootstrap-style alerts with modern design
+   ========================================================================== */
+
+/* Alert Container - Fixed position for notifications */
+.alert-container {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 9999;
+    max-width: 400px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: none;
+}
+
+/* Base Alert Styles */
+.custom-alert {
+    position: relative;
+    padding: 16px 20px;
+    margin-bottom: 0;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    animation: slideInRight 0.4s ease-out;
+    backdrop-filter: blur(10px);
+    pointer-events: auto;
+    transition: all 0.3s ease;
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+/* Alert hiding animation */
+.custom-alert.hiding {
+    animation: slideOutRight 0.3s ease-out forwards;
+}
+
+/* ==========================================================================
+   Alert Types - Bootstrap-style colors
+   ========================================================================== */
+
+/* Primary Alert */
+.custom-alert.alert-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    color: white;
+    border-left: 4px solid #0a58ca;
+}
+
+.custom-alert.alert-primary .alert-icon {
+    color: #a6c4ff;
+}
+
+/* Secondary Alert */
+.custom-alert.alert-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+    color: white;
+    border-left: 4px solid #5a6268;
+}
+
+.custom-alert.alert-secondary .alert-icon {
+    color: #c8c8c8;
+}
+
+/* Success Alert */
+.custom-alert.alert-success {
+    background: linear-gradient(135deg, #198754 0%, #157347 100%);
+    color: white;
+    border-left: 4px solid #157347;
+}
+
+.custom-alert.alert-success .alert-icon {
+    color: #a7f3d0;
+}
+
+/* Danger/Error Alert */
+.custom-alert.alert-danger,
+.custom-alert.alert-error {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+    border-left: 4px solid #c82333;
+}
+
+.custom-alert.alert-danger .alert-icon,
+.custom-alert.alert-error .alert-icon {
+    color: #f8d7da;
+}
+
+/* Warning Alert */
+.custom-alert.alert-warning {
+    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+    color: #212529;
+    border-left: 4px solid #e0a800;
+}
+
+.custom-alert.alert-warning .alert-icon {
+    color: #856404;
+}
+
+/* Info Alert */
+.custom-alert.alert-info {
+    background: linear-gradient(135deg, #0dcaf0 0%, #0baccc 100%);
+    color: #212529;
+    border-left: 4px solid #0baccc;
+}
+
+.custom-alert.alert-info .alert-icon {
+    color: #055160;
+}
+
+/* Light Alert */
+.custom-alert.alert-light {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    color: #212529;
+    border-left: 4px solid #dee2e6;
+}
+
+.custom-alert.alert-light .alert-icon {
+    color: #6c757d;
+}
+
+/* Dark Alert */
+.custom-alert.alert-dark {
+    background: linear-gradient(135deg, #212529 0%, #1a1d21 100%);
+    color: white;
+    border-left: 4px solid #000;
+}
+
+.custom-alert.alert-dark .alert-icon {
+    color: #adb5bd;
+}
+
+/* ==========================================================================
+   Alert Icons
+   ========================================================================== */
+
+.alert-icon {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+}
+
+.alert-icon svg,
+.alert-icon i {
+    width: 100%;
+    height: 100%;
+}
+
+/* ==========================================================================
+   Alert Content
+   ========================================================================== */
+
+.alert-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.alert-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 4px;
+    color: inherit;
+    line-height: 1.3;
+}
+
+.alert-message {
+    font-size: 0.9rem;
+    color: inherit;
+    opacity: 0.95;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+
+.alert-message p {
+    margin: 0;
+    color: inherit;
+}
+
+/* ==========================================================================
+   Alert Actions (buttons)
+   ========================================================================== */
+
+.alert-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.alert-btn {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.alert-btn-confirm {
+    background: rgba(255, 255, 255, 0.2);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.alert-btn-confirm:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.alert-btn-cancel {
+    background: transparent;
+    color: inherit;
+    opacity: 0.8;
+}
+
+.alert-btn-cancel:hover {
+    opacity: 1;
+}
+
+/* ==========================================================================
+   Alert Close Button
+   ========================================================================== */
+
+.alert-close {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+    color: inherit;
+    opacity: 0.6;
+}
+
+.alert-close:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.alert-close::before {
+    content: "×";
+    font-size: 1.5rem;
+    line-height: 1;
+    font-weight: 300;
+}
+
+/* ==========================================================================
+   Auto-Hide Progress Bar
+   ========================================================================== */
+
+.alert-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background-color: rgba(255, 255, 255, 0.4);
+    border-radius: 0 0 12px 12px;
+    animation: progressBar linear forwards;
+    transform-origin: left;
+}
+
+.custom-alert.alert-warning .alert-progress,
+.custom-alert.alert-info .alert-progress,
+.custom-alert.alert-light .alert-progress {
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+@keyframes progressBar {
+    from { width: 100%; }
+    to { width: 0%; }
+}
+
+/* Progress bar duration variants */
+.custom-alert[data-auto-hide="2000"] .alert-progress { animation-duration: 2000ms; }
+.custom-alert[data-auto-hide="3000"] .alert-progress { animation-duration: 3000ms; }
+.custom-alert[data-auto-hide="5000"] .alert-progress { animation-duration: 5000ms; }
+.custom-alert[data-auto-hide="7000"] .alert-progress { animation-duration: 7000ms; }
+.custom-alert[data-auto-hide="10000"] .alert-progress { animation-duration: 10000ms; }
+
+/* ==========================================================================
+   Toast-style Alert (for JavaScript alerts)
+   ========================================================================== */
+
+.custom-alert.toast-style {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 9999;
+    min-width: 300px;
+    max-width: 400px;
+    margin: 0;
+}
+
+/* ==========================================================================
+   Inline Alert Styles (for use in forms/cards)
+   ========================================================================== */
+
+.custom-alert.inline-alert {
+    position: relative;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.custom-alert.inline-alert.alert-warning,
+.custom-alert.inline-alert.alert-info,
+.custom-alert.inline-alert.alert-light {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    color: #212529;
+}
+
+.custom-alert.inline-alert.alert-warning {
+    border-left: 4px solid #ffc107;
+    background: #fff3cd;
+}
+
+.custom-alert.inline-alert.alert-danger {
+    border-left: 4px solid #dc3545;
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.custom-alert.inline-alert.alert-success {
+    border-left: 4px solid #198754;
+    background: #d4edda;
+    color: #155724;
+}
+
+.custom-alert.inline-alert.alert-info {
+    border-left: 4px solid #0dcaf0;
+    background: #cff4fc;
+    color: #055160;
+}
+
+/* ==========================================================================
+   Modal-style Alert (for confirmations)
+   ========================================================================== */
+
+.custom-alert.modal-style {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 450px;
+    width: 90%;
+    z-index: 10000;
+    animation: scaleIn 0.3s ease-out;
+}
+
+.custom-alert.modal-style::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: -1;
+}
+
+/* ==========================================================================
+   Alert Variants
+   ========================================================================== */
+
+/* With icon */
+.custom-alert.with-icon {
+    padding-left: 16px;
+}
+
+/* With border */
+.custom-alert.with-border {
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Rounded pill */
+.custom-alert.rounded-pill {
+    border-radius: 50px;
+    padding: 12px 24px;
+}
+
+.custom-alert.rounded-pill .alert-progress {
+    border-radius: 0 0 50px 50px;
+}
+
+/* ==========================================================================
+   Dark Mode Support
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+    .custom-alert {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    
+    .custom-alert.inline-alert {
+        background: #2d2d44 !important;
+        border-color: #3d3d5c !important;
+    }
+}
+
+/* ==========================================================================
+   Responsive Design
+   ========================================================================== */
+
+@media (max-width: 576px) {
+    .alert-container {
+        left: 10px;
+        right: 10px;
+        max-width: none;
+        top: 70px;
+    }
+    
+    .custom-alert {
+        padding: 12px 16px;
+    }
+    
+    .custom-alert.toast-style,
+    .custom-alert.modal-style {
+        left: 10px;
+        right: 10px;
+        transform: none;
+        top: 70px;
+        max-width: none;
+    }
+    
+    .custom-alert.modal-style {
+        top: 50%;
+        transform: translateY(-50%);
+    }
+}
+
+/* ==========================================================================
+   Bootstrap Alert Override (for standard Bootstrap alerts)
+   ========================================================================== */
+
+.alert {
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.alert-dismissible .btn-close {
+    opacity: 0.6;
+}
+
+.alert-dismissible .btn-close:hover {
+    opacity: 1;
+}
+
+/* ==========================================================================
+   Utility Classes
+   ========================================================================== */
+
+.text-alert-success { color: #198754; }
+.text-alert-danger { color: #dc3545; }
+.text-alert-warning { color: #ffc107; }
+.text-alert-info { color: #0dcaf0; }
+
+/* Animation utilities */
+.animate-shake {
+    animation: shake 0.5s ease-in-out;
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+.animate-scale-in {
+    animation: scaleIn 0.3s ease-out;
+}

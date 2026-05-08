@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{analytics.title}">Analytics & Reports</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --danger-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --warning-gradient: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+            --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --purple-gradient: linear-gradient(135deg, #8E2DE2 0%, #4A00E0 100%);
+        }
+        
+        .stat-card {
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .stat-icon i { font-size: 1.75rem; color: white; }
+        .stat-icon.blue { background: var(--primary-gradient); }
+        .stat-icon.green { background: var(--success-gradient); }
+        .stat-icon.red { background: var(--danger-gradient); }
+        .stat-icon.purple { background: var(--purple-gradient); }
+        .stat-icon.orange { background: var(--warning-gradient); }
+        .stat-icon.cyan { background: var(--info-gradient); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .nav-tabs-custom {
+            border-bottom: 2px solid #e9ecef;
+            gap: 0.5rem;
+        }
+        
+        .nav-tabs-custom .nav-link {
+            border: none;
+            color: #6c757d;
+            font-weight: 600;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tabs-custom .nav-link.active {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .custom-card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+        }
+        
+        .table-card {
+            overflow: hidden;
+        }
+        
+        .table-card thead th {
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            padding: 1rem;
+        }
+        
+        .table-card tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        
+        .table-card tbody tr:hover {
+            background: rgba(102, 126, 234, 0.03);
+        }
+        
+        .progress-custom {
+            height: 8px;
+            border-radius: 0.5rem;
+            background: #e9ecef;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .search-form input {
+            border-radius: 0.5rem;
+            border: 2px solid #e9ecef;
+            padding: 0.5rem 1rem;
+        }
+        
+        .search-form input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        
+        .search-form button {
+            border-radius: 0.5rem;
+        }
+        
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+            <div>
+                <h1 class="mb-2 fw-bold text-dark">
+                    <i class="bi bi-graph-up-arrow me-2 text-primary"></i>
+                    <span th:text="#{analytics.title}">Analytics & Reports</span>
+                </h1>
+                <p class="text-muted mb-0" th:text="#{reports.subtitle}">Comprehensive library statistics and insights</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-light btn-icon" title="Export PDF">
+                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                </button>
+                <button class="btn btn-light btn-icon" title="Export Excel">
+                    <i class="bi bi-file-earmark-excel text-success"></i>
+                </button>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer me-2"></i>
+                    <span th:text="#{reports.print}">Print</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon blue mx-auto mb-3">
+                            <i class="bi bi-book-fill"></i>
+                        </div>
+                        <div class="stat-value text-primary" th:text="${totalBooks}">0</div>
+                        <div class="text-muted" th:text="#{dashboard.total.books}">Total Books</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon green mx-auto mb-3">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <div class="stat-value text-success" th:text="${totalReaders}">0</div>
+                        <div class="text-muted" th:text="#{readers.active}">Active Readers</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon cyan mx-auto mb-3">
+                            <i class="bi bi-arrow-left-right"></i>
+                        </div>
+                        <div class="stat-value text-info" th:text="${totalBorrows}">0</div>
+                        <div class="text-muted" th:text="#{dashboard.total.borrows}">Total Borrows</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="stat-icon red mx-auto mb-3">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div class="stat-value text-danger" th:text="${overdueBorrows}">0</div>
+                        <div class="text-muted" th:text="#{reports.overdue}">Overdue</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs nav-tabs-custom mb-4" id="analyticsTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button">
+                    <i class="bi bi-pie-chart me-2"></i>
+                    <span th:text="#{analytics.overview}">Overview</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthly" type="button">
+                    <i class="bi bi-bar-chart-line me-2"></i>
+                    <span th:text="#{reports.monthly}">Monthly</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="trends-tab" data-bs-toggle="tab" data-bs-target="#trends" type="button">
+                    <i class="bi bi-graph-up me-2"></i>
+                    <span th:text="#{analytics.trends}">Trends</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="topitems-tab" data-bs-toggle="tab" data-bs-target="#topitems" type="button">
+                    <i class="bi bi-trophy me-2"></i>
+                    <span th:text="#{analytics.top.items}">Top Items</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="overdue-tab" data-bs-toggle="tab" data-bs-target="#overdue" type="button">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    <span th:text="#{reports.overdue.borrows}">Overdue</span>
+                    <span class="badge bg-danger ms-2" th:text="${overdueBorrows}">0</span>
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="analyticsTabContent">
+            <!-- Overview Tab -->
+            <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card custom-card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-pie-chart me-2 text-primary"></i>
+                                    <span th:text="#{analytics.categories.chart}">Books by Category</span>
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="categoryChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card custom-card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-bar-chart me-2 text-success"></i>
+                                    <span th:text="#{analytics.borrows.chart}">Borrowing Overview</span>
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="borrowOverviewChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Tab -->
+            <div class="tab-pane fade" id="monthly" role="tabpanel">
+                <div class="card custom-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calendar3 me-2 text-primary"></i>
+                            <span th:text="#{reports.monthly.borrows}">Monthly Borrow Statistics</span>
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-card mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4" th:text="#{reports.month}">Month</th>
+                                        <th th:text="#{reports.borrow.count}">Count</th>
+                                        <th th:text="#{reports.percentage}">Percentage</th>
+                                    </tr>
+                                </thead>
+                                <tbody th:if="${monthlyBorrows != null and !monthlyBorrows.isEmpty()}">
+                                    <tr th:each="entry : ${monthlyBorrows}" class="align-middle">
+                                        <td class="ps-4" th:text="${entry.key}"></td>
+                                        <td>
+                                            <span class="badge bg-primary bg-opacity-10 text-primary" th:text="${entry.value}">0</span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <th:block th:with="percentage=${entry.value * 100.0 / (totalBorrows + 1)}">
+                                                    <div class="progress-custom flex-grow-1" style="width: 100px;">
+                                                        <div class="progress-bar bg-success" th:style="'width:' + ${percentage} + '%'"></div>
+                                                    </div>
+                                                    <small class="text-muted" th:text="${#numbers.formatDecimal(percentage, 1, 1) + '%'}">0%</small>
+                                                </th:block>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tbody th:if="${monthlyBorrows == null or monthlyBorrows.isEmpty()}">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-5">
+                                            <i class="bi bi-inbox display-4 d-block mb-2 opacity-50"></i>
+                                            <span th:text="#{reports.no.data}">No data available</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trends Tab -->
+            <div class="tab-pane fade" id="trends" role="tabpanel">
+                <div class="card custom-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up me-2 text-info"></i>
+                            <span th:text="#{analytics.borrows.chart}">Borrowing Trends</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="trendsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Items Tab -->
+            <div class="tab-pane fade" id="topitems" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card custom-card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-book me-2 text-warning"></i>
+                                    <span th:text="#{analytics.popular.books}">Popular Books</span>
+                                </h5>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-card mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th th:text="#{books.title.label}">Book</th>
+                                                <th th:text="#{reports.borrow.count}">Borrows</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody th:if="${bookPopularity != null and !bookPopularity.isEmpty()}">
+                                            <tr th:each="entry : ${bookPopularity}">
+                                                <td th:text="${entry.key}"></td>
+                                                <td>
+                                                    <span class="badge bg-warning bg-opacity-10 text-warning" th:text="${entry.value}">0</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                        <tbody th:if="${bookPopularity == null or bookPopularity.isEmpty()}">
+                                            <tr>
+                                                <td colspan="2" class="text-center text-muted py-4" th:text="#{reports.no.data}">No data</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card custom-card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-people me-2 text-success"></i>
+                                    <span th:text="#{analytics.active.readers}">Active Readers</span>
+                                </h5>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-card mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th th:text="#{reports.reader}">Reader</th>
+                                                <th th:text="#{reports.borrow.count}">Borrows</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody th:if="${readerActivity != null and !readerActivity.isEmpty()}">
+                                            <tr th:each="entry : ${readerActivity}">
+                                                <td th:text="${entry.key}"></td>
+                                                <td>
+                                                    <span class="badge bg-success bg-opacity-10 text-success" th:text="${entry.value}">0</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                        <tbody th:if="${readerActivity == null or readerActivity.isEmpty()}">
+                                            <tr>
+                                                <td colspan="2" class="text-center text-muted py-4" th:text="#{reports.no.data}">No data</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overdue Tab -->
+            <div class="tab-pane fade" id="overdue" role="tabpanel">
+                <div class="card custom-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <h5 class="mb-0 me-3">
+                                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>
+                                <span th:text="#{reports.overdue.borrows}">Overdue Borrows</span>
+                            </h5>
+                            <span class="badge bg-danger" th:text="${overdueBorrows}">0</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-card mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4" th:text="#{reports.borrow.id}">ID</th>
+                                        <th th:text="#{reports.reader}">Reader</th>
+                                        <th th:text="#{reports.book}">Book</th>
+                                        <th th:text="#{reports.borrow.date}">Borrow Date</th>
+                                        <th th:text="#{reports.due.date}">Due Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody th:if="${overdueBorrowsList != null and !overdueBorrowsList.isEmpty()}">
+                                    <tr th:each="borrow : ${overdueBorrowsList}" class="align-middle">
+                                        <td class="ps-4">
+                                            <strong th:text="'#' + ${borrow.id}"></strong>
+                                        </td>
+                                        <td th:text="${borrow.reader != null ? borrow.reader.name : 'N/A'}"></td>
+                                        <td th:text="${borrow.book != null ? borrow.book.title : 'N/A'}"></td>
+                                        <td th:text="${borrow.borrowDate != null ? #temporals.format(borrow.borrowDate, 'yyyy-MM-dd') : 'N/A'}"></td>
+                                        <td>
+                                            <span class="badge bg-danger" th:text="${borrow.returnDate != null ? #temporals.format(borrow.returnDate, 'yyyy-MM-dd') : 'N/A'}"></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tbody th:if="${overdueBorrowsList == null or overdueBorrowsList.isEmpty()}">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-5">
+                                            <i class="bi bi-check-circle display-4 d-block mb-2 text-success"></i>
+                                            <span th:text="#{reports.no.overdue}">No overdue borrows!</span>
+                                        </td>
+                                    </tr>
+                            </table>
+                        </div>
+                                </tbody>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden data for charts -->
+        <script th:inline="javascript">
+            var categoryData = /*[[${categoryDistribution}]]*/ {};
+            var totalBooks = /*[[${totalBooks}]]*/ 0;
+            var totalReaders = /*[[${totalReaders}]]*/ 0;
+            var totalBorrows = /*[[${totalBorrows}]]*/ 0;
+            var overdueBorrows = /*[[${overdueBorrows}]]*/ 0;
+            var monthlyTrends = /*[[${monthlyTrends}]]*/ {};
+        </script>
+
+        <!-- Charts Initialization -->
+        <script>
+            // Category Chart
+            var categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categoryData),
+                    datasets: [{
+                        data: Object.values(categoryData),
+                        backgroundColor: ['#667eea', '#11998e', '#f5576c', '#f5af19', '#4facfe', '#8E2DE2']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Borrow Overview Chart
+            var borrowCtx = document.getElementById('borrowOverviewChart').getContext('2d');
+            new Chart(borrowCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Books', 'Readers', 'Borrows', 'Overdue'],
+                    datasets: [{
+                        data: [totalBooks, totalReaders, totalBorrows, overdueBorrows],
+                        backgroundColor: ['#667eea', '#38ef7d', '#4facfe', '#f5576c']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // Trends Chart
+            var trendsCtx = document.getElementById('trendsChart').getContext('2d');
+            new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(monthlyTrends),
+                    datasets: [{
+                        label: 'Borrows',
+                        data: Object.values(monthlyTrends),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        </script>
+    </div>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{report.management.title}">Report Management</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .stat-card {
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .stat-icon i { font-size: 1.5rem; color: white; }
+        .stat-icon.doc { background: var(--primary-gradient); }
+        .stat-icon.sheet { background: var(--success-gradient); }
+        .stat-icon.active { background: var(--info-gradient); }
+        
+        .table-card {
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+        }
+        
+        .table-card thead th {
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            padding: 1rem;
+        }
+        
+        .table-card tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        
+        .table-card tbody tr:hover {
+            background: rgba(102, 126, 234, 0.03);
+        }
+        
+        .report-type-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .report-type-badge.doc {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+        
+        .report-type-badge.sheet {
+            background: rgba(17, 153, 142, 0.1);
+            color: #11998e;
+        }
+        
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-badge.active {
+            background: rgba(25, 135, 84, 0.1);
+            color: #198754;
+        }
+        
+        .status-badge.archived {
+            background: rgba(108, 117, 125, 0.1);
+            color: #6c757d;
+        }
+        
+        .action-btn {
+            padding: 0.35rem 0.5rem;
+            border-radius: 0.35rem;
+            font-size: 0.85rem;
+        }
+        
+        .search-form input {
+            border-radius: 0.5rem;
+            border: 2px solid #e9ecef;
+            padding: 0.5rem 1rem;
+        }
+        
+        .search-form input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-2 fw-bold text-dark">
+                    <i class="bi bi-file-earmark-text me-2 text-primary"></i>
+                    <span th:text="#{report.management.title}">Report Management</span>
+                </h1>
+                <p class="text-muted mb-0" th:text="#{report.management.subtitle}">Create and manage Google Docs and Sheets reports</p>
+            </div>
+            <a href="/admin/report-management/new" class="btn btn-primary" 
+               th:if="${#authorization.expression('hasAuthority(''CREATE_REPORTS'')')}">
+                <i class="bi bi-plus-lg me-2"></i>
+                <span th:text="#{report.create.new}">Create New Report</span>
+            </a>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon active me-3">
+                            <i class="bi bi-folder-check"></i>
+                        </div>
+                        <div>
+                            <div class="stat-value text-info" th:text="${activeReports}">0</div>
+                            <div class="text-muted" th:text="#{report.active.reports}">Active Reports</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon doc me-3">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                        <div>
+                            <div class="stat-value text-primary" th:text="${docReports}">0</div>
+                            <div class="text-muted" th:text="#{report.documents}">Google Docs</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon sheet me-3">
+                            <i class="bi bi-file-earmark-spreadsheet"></i>
+                        </div>
+                        <div>
+                            <div class="stat-value text-success" th:text="${sheetReports}">0</div>
+                            <div class="text-muted" th:text="#{report.spreadsheets}">Google Sheets</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form class="row g-3 search-form" method="GET" action="/admin/report-management">
+                    <div class="col-md-3">
+                        <label for="type" class="form-label" th:text="#{report.type}">Type</label>
+                        <select class="form-select" id="type" name="type">
+                            <option value="" th:text="#{report.all.types}">All Types</option>
+                            <option value="DOC" th:text="#{report.type.doc}">Google Docs</option>
+                            <option value="SHEET" th:text="#{report.type.sheet}">Google Sheets</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="status" class="form-label" th:text="#{report.status}">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="" th:text="#{report.all.status}">All Status</option>
+                            <option value="ACTIVE" th:text="#{report.status.active}">Active</option>
+                            <option value="ARCHIVED" th:text="#{report.status.archived}">Archived</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="page" class="form-label" th:text="#{report.page}">Page</label>
+                        <input type="number" class="form-control" id="page" name="page" 
+                               th:value="${currentPage}" min="0">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-1"></i>
+                            <span th:text="#{action.filter}">Filter</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Reports Table -->
+        <div class="card table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-table me-2 text-primary"></i>
+                    <span th:text="#{report.list}">Reports List</span>
+                </h5>
+                <span class="badge bg-secondary" th:text="${reports != null ? reports.totalElements : 0}">Total</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th th:text="#{report.title}">Title</th>
+                                <th th:text="#{report.type}">Type</th>
+                                <th th:text="#{report.description}">Description</th>
+                                <th th:text="#{report.created.by}">Created By</th>
+                                <th th:text="#{report.created.at}">Created At</th>
+                                <th th:text="#{report.status}">Status</th>
+                                <th th:text="#{report.actions}">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody th:if="${reports != null and not reports.empty}">
+                            <tr th:each="report : ${reports}" class="align-middle">
+                                <td>
+                                    <a th:if="${report.googleFileUrl != null}" th:href="${report.googleFileUrl}" target="_blank" class="text-dark text-decoration-none fw-bold">
+                                        <span th:text="${report.title}">Report Title</span>
+                                        <i class="bi bi-box-arrow-up-right ms-1 text-primary" style="font-size: 0.75em;"></i>
+                                    </a>
+                                    <span th:if="${report.googleFileUrl == null}" th:text="${report.title}" class="fw-bold">Report Title</span>
+                                </td>
+                                <td>
+                                    <span class="report-type-badge" 
+                                          th:classappend="${report.type == T(com.example.library.entity.Report.ReportType).DOC ? 'doc' : 'sheet'}"
+                                          th:text="${report.type == T(com.example.library.entity.Report.ReportType).DOC ? 'Google Doc' : 'Google Sheet'}">
+                                        Type
+                                    </span>
+                                </td>
+                                <td>
+                                    <span th:text="${#strings.abbreviate(report.description, 50)}" 
+                                          th:title="${report.description}">Description</span>
+                                </td>
+                                <td th:text="${report.createdBy != null ? report.createdBy.username : 'N/A'}">User</td>
+                                <td th:text="${report.createdAt != null ? #temporals.format(report.createdAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">Date</td>
+                                <td>
+                                    <span class="status-badge" 
+                                          th:classappend="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE ? 'active' : 'archived'}"
+                                          th:text="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE ? 'Active' : 'Archived'}">
+                                        Status
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a th:href="@{/admin/report-management/view/{id}(id=${report.id})}" 
+                                           class="btn btn-light action-btn" title="View">
+                                            <i class="bi bi-eye text-primary"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-light action-btn" 
+                                                th:if="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE}"
+                                                th:onclick="'shareReport(' + ${report.id} + ')'" title="Share">
+                                            <i class="bi bi-share text-info"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-light action-btn" 
+                                                th:if="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE}"
+                                                th:onclick="'archiveReport(' + ${report.id} + ')'" title="Archive">
+                                            <i class="bi bi-archive text-warning"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-light action-btn" 
+                                                th:if="${report.status == T(com.example.library.entity.Report.ReportStatus).ARCHIVED}"
+                                                th:onclick="'restoreReport(' + ${report.id} + ')'" title="Restore">
+                                            <i class="bi bi-arrow-counterclockwise text-success"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-light action-btn" 
+                                                th:if="${#authorization.expression('hasAuthority(''MANAGE_REPORTS'')')}"
+                                                th:onclick="'deleteReport(' + ${report.id} + ')'" title="Delete">
+                                            <i class="bi bi-trash text-danger"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody th:if="${reports == null or reports.empty}">
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2 text-muted opacity-50"></i>
+                                    <p class="text-muted" th:text="#{report.no.reports}">No reports found</p>
+                                    <a href="/admin/report-management/new" class="btn btn-primary" 
+                                       th:if="${#authorization.expression('hasAuthority(''CREATE_REPORTS'')')}">
+                                        <i class="bi bi-plus-lg me-1"></i>
+                                        <span th:text="#{report.create.first}">Create your first report</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Reports pagination" class="mt-4" th:if="${reports != null and reports.totalPages > 1}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${reports.first ? 'disabled' : ''}">
+                    <a class="page-link" th:href="@{/admin/report-management(page=${currentPage - 1})}" tabindex="-1">Previous</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, reports.totalPages - 1)}" 
+                    th:classappend="${i == currentPage ? 'active' : ''}">
+                    <a class="page-link" th:href="@{/admin/report-management(page=${i})}" th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${reports.last ? 'disabled' : ''}">
+                    <a class="page-link" th:href="@{/admin/report-management(page=${currentPage + 1})}">Next</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Share Modal -->
+        <div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" th:text="#{report.share}">Share Report</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="shareReportId">
+                        <div class="mb-3">
+                            <label for="shareEmails" class="form-label" th:text="#{report.share.emails}">Email Addresses</label>
+                            <textarea class="form-control" id="shareEmails" rows="3" 
+                                      placeholder="Enter email addresses, one per line"></textarea>
+                            <small class="text-muted" th:text="#{report.share.emails.hint}">Separate multiple emails with new lines</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="shareRole" class="form-label" th:text="#{report.share.role}">Permission</label>
+                            <select class="form-select" id="shareRole">
+                                <option value="reader" th:text="#{report.share.role.reader}">Reader (View only)</option>
+                                <option value="commenter" th:text="#{report.share.role.commenter}">Commenter (View and comment)</option>
+                                <option value="writer" th:text="#{report.share.role.writer}">Writer (View, comment, and edit)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" th:text="#{action.cancel}">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="confirmShare()" th:text="#{report.share}">Share</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- JavaScript -->
+        <script th:inline="javascript">
+            function shareReport(id) {
+                document.getElementById('shareReportId').value = id;
+                var modal = new bootstrap.Modal(document.getElementById('shareModal'));
+                modal.show();
+            }
+
+            function confirmShare() {
+                var id = document.getElementById('shareReportId').value;
+                var emails = document.getElementById('shareEmails').value;
+                var role = document.getElementById('shareRole').value;
+
+                if (!emails.trim()) {
+                    alert('Please enter at least one email address');
+                    return;
+                }
+
+                var emailList = emails.split('\n').map(e => e.trim()).filter(e => e);
+
+                fetch('/admin/report-management/share/' + id, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]')?.value
+                    },
+                    body: JSON.stringify({
+                        emails: emailList,
+                        role: role
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        var modal = bootstrap.Modal.getInstance(document.getElementById('shareModal'));
+                        modal.hide();
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    alert('Error sharing report: ' + error);
+                });
+            }
+
+            function archiveReport(id) {
+                if (confirm('Are you sure you want to archive this report?')) {
+                    submitForm('/admin/report-management/archive/' + id);
+                }
+            }
+
+            function restoreReport(id) {
+                if (confirm('Are you sure you want to restore this report?')) {
+                    submitForm('/admin/report-management/restore/' + id);
+                }
+            }
+
+            function deleteReport(id) {
+                if (confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
+                    submitForm('/admin/report-management/delete/' + id);
+                }
+            }
+
+            function submitForm(url) {
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = url;
+                
+                var csrfInput = document.querySelector('input[name="_csrf"]');
+                if (csrfInput) {
+                    var csrf = document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = '_csrf';
+                    csrf.value = csrfInput.value;
+                    form.appendChild(csrf);
+                }
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        </script>
+    </div>
+</body>
+</html>

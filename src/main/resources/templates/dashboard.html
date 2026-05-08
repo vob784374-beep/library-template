@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{dashboard.title} + ' - ' + #{app.title}">Dashboard - Library Management</title>
+    <style>
+        .stat-card {
+            border: none;
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 1rem 2rem rgba(0,0,0,0.15);
+        }
+        .stat-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+        .stat-icon i { font-size: 2.5rem; color: white; }
+        .stat-icon.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .stat-icon.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .stat-icon.purple { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .stat-icon.orange { background: linear-gradient(135deg, #f5af19 0%, #f12711 100%); }
+        .stat-value { font-size: 2.5rem; font-weight: 800; line-height: 1.2; }
+        .stat-label { font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .quick-action-btn {
+            border-radius: 0.75rem;
+            padding: 1rem;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .quick-action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+        }
+        .section-header {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .activity-item {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-left: 4px solid;
+        }
+        .activity-item.book { border-color: #667eea; }
+        .activity-item.reader { border-color: #38ef7d; }
+        .activity-item.borrow { border-color: #f5576c; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Global Search (Admin Only) -->
+        <div class="mb-4">
+            <div th:replace="common/global-search :: global-search"></div>
+        </div>
+
+        <!-- Welcome Section -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="mb-1 fw-bold" th:text="#{dashboard.welcome}">Welcome back</h2>
+                <p class="text-muted mb-0" th:text="#{dashboard.today.description}">Here's what's happening with your library today.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/admin/books/new" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i><span th:text="#{dashboard.add.book}">Add Book</span>
+                </a>
+                <a href="/admin/readers/new" class="btn btn-outline-primary">
+                    <i class="bi bi-person-plus me-1"></i><span th:text="#{dashboard.add.reader}">Add Reader</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card h-100 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <div class="stat-icon blue">
+                            <i class="bi bi-book"></i>
+                        </div>
+                        <div class="stat-value text-primary" th:text="${totalBooks}">0</div>
+                        <div class="stat-label text-muted" th:text="#{nav.books}">Books</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card h-100 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <div class="stat-icon green">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <div class="stat-value text-success" th:text="${totalReaders}">0</div>
+                        <div class="stat-label text-muted" th:text="#{nav.readers}">Readers</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card h-100 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <div class="stat-icon purple">
+                            <i class="bi bi-arrow-left-right"></i>
+                        </div>
+                        <div class="stat-value" style="color: #f5576c;" th:text="${totalBorrows}">0</div>
+                        <div class="stat-label text-muted" th:text="#{dashboard.active.borrows}">Active Borrows</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card h-100 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <div class="stat-icon orange">
+                            <i class="bi bi-currency-dollar"></i>
+                        </div>
+                        <div class="stat-value text-warning" th:text="${totalFines != null ? (currentLocale.language == 'vi' ? #numbers.formatDecimal(totalFines * 24500, 1, 'COMMA', 0, 'DEFAULT') : #numbers.formatDecimal(totalFines, 1, 'DEFAULT', 0, 'DEFAULT')) + ' ' + currencySymbol : '0 ' + currencySymbol}">0 ₫</div>
+                        <div class="stat-label text-muted" th:text="#{dashboard.total.fines}">Total Fines</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions & Recent Books -->
+        <div class="row g-4">
+            <!-- Quick Actions -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="section-header"><i class="bi bi-lightning"></i><span th:text="#{dashboard.quick.actions}">Quick Actions</span></h5>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <a href="/admin/books/new" class="quick-action-btn d-block bg-primary bg-opacity-10 text-primary">
+                                    <i class="bi bi-book fs-4 d-block mb-1"></i>
+                                    <span class="fw-bold" th:text="#{dashboard.new.book}">New Book</span>
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="/admin/readers/new" class="quick-action-btn d-block bg-success bg-opacity-10 text-success">
+                                    <i class="bi bi-person-plus fs-4 d-block mb-1"></i>
+                                    <span class="fw-bold" th:text="#{dashboard.new.reader}">New Reader</span>
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="/admin/borrows" class="quick-action-btn d-block bg-info bg-opacity-10 text-info">
+                                    <i class="bi bi-arrow-left-right fs-4 d-block mb-1"></i>
+                                    <span class="fw-bold" th:text="#{dashboard.new.borrow}">New Borrow</span>
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="/admin/reports" class="quick-action-btn d-block bg-warning bg-opacity-10 text-warning">
+                                    <i class="bi bi-graph-up fs-4 d-block mb-1"></i>
+                                    <span class="fw-bold" th:text="#{reports.title}">Reports</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Books -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 1rem;">
+                    <div class="card-header bg-white py-3" style="border-radius: 1rem 1rem 0 0;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i><span th:text="#{dashboard.recent.books}">Recent Books</span></h5>
+                            <a href="/admin/books" class="btn btn-sm btn-outline-primary">View All</a>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-4">Book</th>
+                                        <th>Author</th>
+                                        <th>ISBN</th>
+                                        <th class="pe-4">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody th:if="${recentBooks != null and !recentBooks.isEmpty()}">
+                                    <tr th:each="book : ${recentBooks}" class="align-middle">
+                                        <td class="ps-4">
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-primary bg-opacity-10 rounded me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                                    <i class="bi bi-book text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <strong th:text="${book.title}"></strong>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td th:text="${book.author}"></td>
+                                        <td><code class="bg-light px-2 py-1 rounded" th:text="${book.isbn}"></code></td>
+                                        <td class="pe-4">
+                                            <span class="badge" th:classappend="${book.circulationStatus == 'AVAILABLE'} ? 'bg-success' : 'bg-warning'" th:text="${book.circulationStatus}"></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tbody th:if="${recentBooks == null or recentBooks.isEmpty()}">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-5">
+                                            <i class="bi bi-inbox display-4 d-block mb-2 opacity-50"></i>
+                                            <span>No recent books found</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Featured Books -->
+        <div class="row g-4 mt-2">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="section-header"><i class="bi bi-star-fill text-warning"></i><span>Featured Books</span></h5>
+                        <div class="row g-3" th:if="${recentBooksWithImages != null and !recentBooksWithImages.isEmpty()}">
+                            <div class="col" th:each="book, iterStat : ${recentBooksWithImages}" style="flex: 0 0 20%; max-width: 20%;">
+                                <div class="card h-100 border-0 shadow-sm d-flex flex-column" style="border-radius: 0.75rem; overflow: hidden;">
+                                    <div style="height: 180px; overflow: hidden; position: relative; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); flex-shrink: 0;">
+                                        <th:block th:if="${!book.thumbnails.empty}">
+                                            <img th:if="${book.thumbnails.iterator().next().externalUrl != null}" 
+                                                 th:src="${book.thumbnails.iterator().next().externalUrl}" 
+                                                 class="card-img-top" 
+                                                 alt="${book.title}" 
+                                                 style="width: 100%; height: 100%; object-fit: cover;">
+                                            <div th:if="${book.thumbnails.iterator().next().externalUrl == null}" 
+                                                 class="d-flex align-items-center justify-content-center text-white" 
+                                                 style="height: 100%;">
+                                                <i class="bi bi-book" style="font-size: 4rem;"></i>
+                                            </div>
+                                        </th:block>
+                                        <div th:if="${book.thumbnails == null or book.thumbnails.empty}" 
+                                             class="d-flex align-items-center justify-content-center text-white" 
+                                             style="height: 100%;">
+                                            <i class="bi bi-book" style="font-size: 4rem;"></i>
+                                        </div>
+                                        <div style="position: absolute; bottom: 8px; right: 8px;">
+                                            <span class="badge" th:classappend="${book.circulationStatus == 'AVAILABLE'} ? 'bg-success' : 'bg-warning'" th:text="${book.circulationStatus}"></span>
+                                        </div>
+                                    </div>
+                                    <div class="card-body p-3" style="flex: 1; min-height: 140px; display: flex; flex-direction: column;">
+                                        <h6 class="card-title fw-bold mb-1" th:text="${book.title}" style="font-size: 0.9rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"></h6>
+                                        <p class="card-text text-muted mb-2" th:text="${book.author}" style="font-size: 0.8rem;"></p>
+                                        <div class="mt-auto mb-2" th:if="${book.categories != null and !book.categories.isEmpty()}">
+                                            <th:block th:each="category, catStat : ${book.categories}">
+                                                <span th:if="${catStat.index < 3}" class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.65rem; margin-right: 2px; margin-bottom: 2px;">#[[${category.name}]]</span>
+                                            </th:block>
+                                            <span th:if="${book.categories.size() > 3}" class="badge bg-secondary" style="font-size: 0.65rem;">+[[${book.categories.size() - 3}]]</span>
+                                        </div>
+                                        <a th:href="@{/admin/books/view/{bookCode}(bookCode=${book.bookCode})}" class="btn btn-sm btn-outline-primary w-100" style="font-size: 0.75rem;">View Details</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center py-5" th:if="${recentBooksWithImages == null or recentBooksWithImages.isEmpty()}">
+                            <i class="bi bi-images text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">No featured books found</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Status -->
+        <div class="row g-4 mt-2">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="section-header"><i class="bi bi-activity"></i><span th:text="#{dashboard.system.status}">System Status</span></h5>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span th:text="#{dashboard.database}">Database</span>
+                                <span class="badge bg-success" th:text="#{dashboard.connected}">Connected</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: 100%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span th:text="#{dashboard.storage}">Storage</span>
+                                <span class="badge bg-info">45% Used</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: 45%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span th:text="#{dashboard.memory}">Memory</span>
+                                <span class="badge bg-warning">72% Used</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-warning" role="progressbar" style="width: 72%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="section-header"><i class="bi bi-calendar3"></i><span th:text="#{dashboard.today}">Today's Summary</span></h5>
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="h3 fw-bold text-primary" th:text="${todayBorrows ?: 0}">0</div>
+                                <small class="text-muted" th:text="#{dashboard.new.borrows}">New Borrows</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h3 fw-bold text-success" th:text="${todayReturns ?: 0}">0</div>
+                                <small class="text-muted" th:text="#{dashboard.returns}">Returns</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h3 fw-bold text-danger" th:text="${overdueCount ?: 0}">0</div>
+                                <small class="text-muted" th:text="#{dashboard.overdue}">Overdue</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

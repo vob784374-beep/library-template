@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout.html}">
+<head>
+    <title th:text="${book.id == null ? 'Add New Book' : 'Edit Book' + ' - Library Management'}"></title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 th:text="${book.id == null ? 'Add New Book' : 'Edit Book'}"></h4>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="${book.id == null ? '/admin/books' : '/admin/books/edit/' + book.bookCode}" th:object="${book}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Title *</label>
+                                <input type="text" class="form-control" id="title" th:field="*{title}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="author" class="form-label">Author *</label>
+                                <input type="text" class="form-control" id="author" th:field="*{author}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="isbn" class="form-label">
+                                    ISBN 
+                                    <span th:if="${book.id == null}" class="badge bg-info">Auto-generated</span>
+                                </label>
+                                <input type="text" class="form-control" id="isbn" th:field="*{isbn}" readonly="${book.id == null}" placeholder="ISBN will be auto-generated as: 978-0-XXXX-XXXX-X">
+                            </div>
+                            <div class="mb-3">
+                                <label for="bookCode" class="form-label">
+                                    <i class="fas fa-barcode"></i> Book Code 
+                                    <span th:if="${book.id != null}" class="badge bg-success">Auto-generated</span>
+                                </label>
+                                <input type="text" class="form-control" id="bookCode" th:field="*{bookCode}" readonly="${book.id != null}" placeholder="Book Code will be auto-generated as: BKN-[YYYY]-[XXXX]">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fas fa-bookmark"></i> Category
+                                </label>
+                                <div class="category-checkbox-list" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; padding: 10px;">
+                                    <div th:each="cat : ${categories}" class="form-check">
+                                        <input type="checkbox" class="form-check-input" 
+                                               th:id="'category_' + ${cat.id}" 
+                                               th:name="categories" 
+                                               th:value="${cat.id}"
+                                               th:checked="${book.categories != null and #lists.contains(book.categories.![id], cat.id)}">
+                                        <label class="form-check-label" th:for="'category_' + ${cat.id}" th:text="${cat.name}"></label>
+                                    </div>
+                                </div>
+                                <small class="text-muted">Select one or more categories</small>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <h5 class="mb-3"><i class="bi bi-info-circle me-2"></i>Publication Information</h5>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="publisher" class="form-label">Publisher</label>
+                                        <input type="text" class="form-control" id="publisher" th:field="*{publisher}" placeholder="Enter publisher name">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label for="publicationYear" class="form-label">Year</label>
+                                        <input type="number" class="form-control" id="publicationYear" th:field="*{publicationYear}" placeholder="YYYY" min="1800" max="2100">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label for="edition" class="form-label">Edition</label>
+                                        <input type="number" class="form-control" id="edition" th:field="*{edition}" placeholder="1" min="1">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="language" class="form-label">Language</label>
+                                        <input type="text" class="form-control" id="language" th:field="*{language}" placeholder="e.g., English">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="pages" class="form-label">Pages</label>
+                                        <input type="number" class="form-control" id="pages" th:field="*{pages}" placeholder="Number of pages" min="1">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="shelfLocation" class="form-label">Shelf Location</label>
+                                        <input type="text" class="form-control" id="shelfLocation" th:field="*{shelfLocation}" placeholder="e.g., A-101">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control" id="description" th:field="*{description}" rows="4" placeholder="Book description..."></textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="publicationStatus" class="form-label">
+                                    <i class="bi bi-circle-fill me-1"></i>Publication Status
+                                </label>
+                                <select class="form-select" id="publicationStatus" th:field="*{publicationStatus}">
+                                    <option value="DRAFT" th:text="#{books.status.draft}"></option>
+                                    <option value="PENDING" th:text="#{books.status.pending}"></option>
+                                    <option value="PUBLISHED" th:text="#{books.status.published}"></option>
+                                    <option value="ARCHIVED" th:text="#{books.status.archived}"></option>
+                                </select>
+                                <small class="text-muted" th:text="#{books.status.published.only}"></small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="circulationStatus" class="form-label">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Circulation Status
+                                </label>
+                                <select class="form-select" id="circulationStatus" th:field="*{circulationStatus}">
+                                    <option value="AVAILABLE" th:text="#{books.circulation.available}"></option>
+                                    <option value="BORROWED" th:text="#{books.circulation.borrowed}"></option>
+                                    <option value="MAINTENANCE" th:text="#{books.circulation.maintenance}"></option>
+                                    <option value="LOST" th:text="#{books.circulation.lost}"></option>
+                                </select>
+                                <small class="text-muted" th:text="#{books.circulation.hint}"></small>
+                            </div>
+                            
+                            <!-- Thumbnails Section -->
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-images me-1"></i>Book Thumbnails
+                                </label>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <!-- Upload Method Tabs -->
+                                        <ul class="nav nav-tabs" id="imageUploadTabs" role="tablist">
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link active" id="cloudinary-tab" data-bs-toggle="tab" data-bs-target="#cloudinaryImages" type="button" role="tab">
+                                                    <i class="fas fa-cloud"></i> Select from Cloudinary
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="upload-tab" data-bs-toggle="tab" data-bs-target="#uploadImages" type="button" role="tab">
+                                                    <i class="fas fa-upload"></i> Upload New
+                                                </button>
+                                            </li>
+                                        </ul>
+                                        
+                                        <div class="tab-content mt-3" id="imageUploadTabContent">
+                                            <!-- Select from Cloudinary -->
+                                            <div class="tab-pane fade show active" id="cloudinaryImages" role="tabpanel">
+                                                <div class="mb-3">
+                                                    <input type="text" class="form-control" id="imageSearch" placeholder="Search images...">
+                                                </div>
+                                                <div class="image-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 300px; overflow-y: auto;">
+                                                    <!-- Sample images - in real implementation, populate from available FileResources -->
+                                                    <div class="form-check image-item" th:each="img : ${availableImages}">
+                                                        <input type="checkbox" class="form-check-input" 
+                                                               th:id="'img_' + ${img.id}" 
+                                                               th:name="thumbnailIds" 
+                                                               th:value="${img.id}"
+                                                               th:checked="${book.thumbnails != null and #lists.contains(book.thumbnails.![id], img.id)}">
+                                                        <label class="form-check-label d-block" th:for="'img_' + ${img.id}">
+                                                            <img th:src="${img.externalUrl != null ? img.externalUrl : img.storagePath}" 
+                                                                 th:alt="${img.name}" 
+                                                                 style="width: 100%; height: 80px; object-fit: cover; border-radius: 4px;">
+                                                            <small class="d-block text-truncate" th:text="${img.name}"></small>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div th:if="${availableImages == null or availableImages.empty}" class="text-center text-muted py-4">
+                                                    <i class="fas fa-image fa-3x mb-2"></i>
+                                                    <p>No images available. Upload new images first.</p>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Upload New Images -->
+                                            <div class="tab-pane fade" id="uploadImages" role="tabpanel">
+                                                <div class="mb-3">
+                                                    <label for="thumbnailFiles" class="form-label">Select Images</label>
+                                                    <input type="file" class="form-control" id="thumbnailFiles" name="thumbnailFiles" multiple accept="image/*">
+                                                    <small class="text-muted">Select multiple images (Ctrl+click)</small>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="thumbnailFolder" class="form-label">Upload to Folder</label>
+                                                    <select class="form-select" id="thumbnailFolder" name="thumbnailFolder">
+                                                        <option value="library-thumbnails">library-thumbnails (Default)</option>
+                                                        <option value="library-images">library-images</option>
+                                                        <option value="book-covers">book-covers</option>
+                                                    </select>
+                                                </div>
+                                                <div id="uploadPreview" class="d-flex flex-wrap gap-2"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <a href="/admin/books" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left"></i> Back
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Save Book
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

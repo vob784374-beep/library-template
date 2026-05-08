@@ -1,0 +1,205 @@
+<!-- Dynamic Search & Filter Component -->
+<!-- Usage:
+     Basic: th:replace="common/dynamic-search :: search"
+     With custom options: 
+     th:replace="common/dynamic-search :: search(${T(com.example.library.entity.Book).class}, #{books.search}, true, true, true)"
+     
+     Parameters:
+     - entityClass: The entity class for dynamic filter options
+     - searchPlaceholder: Custom placeholder text
+     - showStatus: Show status filter (true/false)
+     - showSort: Show sort dropdown (true/false)
+     - showOrder: Show order dropdown (true/false)
+-->
+<div th:fragment="search(entityClass, searchPlaceholder, showStatus, showSort, showOrder)"
+     class="mt-4 mb-4 search-filter-container"
+     th:with="placeholderText=${searchPlaceholder} ?: #{common.search.placeholder}">
+    
+    <!-- Define status options based on entity type -->
+    <th:block th:with="
+        bookStatuses=${'AVAILABLE,PUBLISHED,DRAFT,PENDING,BORROWED,LOST,MAINTENANCE,ARCHIVED'},
+        readerStatuses=${'ACTIVE,INACTIVE,EXPIRED,SUSPENDED'},
+        borrowStatuses=${'BORROWED,RETURNED,OVERDUE,ACTIVE'},
+        ticketStatuses=${'OPEN,PENDING,RESOLVED,CLOSED'},
+        categoryStatuses=${'ACTIVE,INACTIVE'}">
+    
+    <form th:action="${#httpServletRequest.requestURI}" method="get" class="row g-3 align-items-center" id="dynamicSearchForm">
+        <!-- Search Input -->
+        <div class="col-md">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="searchInput" th:name="search"
+                       th:placeholder="${placeholderText}" th:value="${search}">
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch"
+                        onclick="clearSearchField()" th:title="#{common.clear}">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dynamic Status Filter - Books -->
+        <div class="col-md-auto" th:if="${showStatus and entityClass.simpleName == 'Book'}">
+            <select class="form-select" th:name="status" id="statusFilter">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <th:block th:each="s : ${#strings.arraySplit(bookStatuses, ',')}">
+                    <option th:value="${s}" th:text="${s}" th:selected="${s == status}"></option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- Dynamic Status Filter - Readers -->
+        <div class="col-md-auto" th:if="${showStatus and entityClass.simpleName == 'Reader'}">
+            <select class="form-select" th:name="status" id="statusFilter">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <th:block th:each="s : ${#strings.arraySplit(readerStatuses, ',')}">
+                    <option th:value="${s}" th:text="${s}" th:selected="${s == status}"></option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- Dynamic Status Filter - BorrowRecord -->
+        <div class="col-md-auto" th:if="${showStatus and entityClass.simpleName == 'BorrowRecord'}">
+            <select class="form-select" th:name="status" id="statusFilter">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <th:block th:each="s : ${#strings.arraySplit(borrowStatuses, ',')}">
+                    <option th:value="${s}" th:text="${s}" th:selected="${s == status}"></option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- Dynamic Status Filter - Ticket -->
+        <div class="col-md-auto" th:if="${showStatus and entityClass.simpleName == 'Ticket'}">
+            <select class="form-select" th:name="status" id="statusFilter">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <th:block th:each="s : ${#strings.arraySplit(ticketStatuses, ',')}">
+                    <option th:value="${s}" th:text="${s}" th:selected="${s == status}"></option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- Dynamic Status Filter - Category -->
+        <div class="col-md-auto" th:if="${showStatus and entityClass.simpleName == 'Category'}">
+            <select class="form-select" th:name="status" id="statusFilter">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <th:block th:each="s : ${#strings.arraySplit(categoryStatuses, ',')}">
+                    <option th:value="${s}" th:text="${s}" th:selected="${s == status}"></option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- Sort By - Dynamic based on entity -->
+        <div class="col-md-auto" th:if="${showSort}">
+            <select class="form-select" th:name="sort" id="sortFilter">
+                <option value="" th:text="#{common.sort.by}">Sort By</option>
+                
+                <!-- Sort options for entities with createdAt field (Book, Category) -->
+                <th:block th:if="${entityClass.simpleName == 'Book' or entityClass.simpleName == 'Category'}">
+                    <option value="createdAt" th:text="#{common.sort.createdAt}" th:selected="${sort == 'createdAt'}">Created</option>
+                </th:block>
+                
+                <!-- Sort options for Book only (has updatedAt) -->
+                <th:block th:if="${entityClass.simpleName == 'Book'}">
+                    <option value="updatedAt" th:text="#{common.sort.updatedAt}" th:selected="${sort == 'updatedAt'}">Updated</option>
+                </th:block>
+                
+                <!-- Book-specific sort -->
+                <th:block th:if="${entityClass.simpleName == 'Book'}">
+                    <option value="title" th:text="#{common.sort.title}" th:selected="${sort == 'title'}">Title</option>
+                    <option value="author" th:text="#{books.author.label}" th:selected="${sort == 'author'}">Author</option>
+                    <option value="bookCode" th:text="#{common.sort.bookCode}" th:selected="${sort == 'bookCode'}">Book Code</option>
+                </th:block>
+                
+                <!-- Reader-specific sort -->
+                <th:block th:if="${entityClass.simpleName == 'Reader'}">
+                    <option value="name" th:text="#{common.sort.name}" th:selected="${sort == 'name'}">Name</option>
+                    <option value="email" th:text="#{common.sort.email}" th:selected="${sort == 'email'}">Email</option>
+                    <option value="phone" th:text="#{readers.phone.label}" th:selected="${sort == 'phone'}">Phone</option>
+                </th:block>
+                
+                <!-- Borrow-specific sort -->
+                <th:block th:if="${entityClass.simpleName == 'BorrowRecord'}">
+                    <option value="borrowDate" th:text="#{common.sort.borrowDate}" th:selected="${sort == 'borrowDate'}">Borrow Date</option>
+                    <option value="dueDate" th:text="#{common.sort.dueDate}" th:selected="${sort == 'dueDate'}">Due Date</option>
+                </th:block>
+                
+                <!-- Category-specific sort -->
+                <th:block th:if="${entityClass.simpleName == 'Category'}">
+                    <option value="name" th:text="#{common.sort.name}" th:selected="${sort == 'name'}">Name</option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- Order Direction -->
+        <div class="col-md-auto" th:if="${showOrder}">
+            <select class="form-select" th:name="order" id="orderFilter">
+                <option value="desc" th:selected="${order == 'desc' or order == null}" th:text="#{common.order.desc}">Newest</option>
+                <option value="asc" th:selected="${order == 'asc'}" th:text="#{common.order.asc}">Oldest</option>
+            </select>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search me-1"></i>
+                <span th:text="#{common.search}">Search</span>
+            </button>
+        </div>
+
+        <!-- Clear All Button -->
+        <div class="col-md-auto">
+            <a class="btn btn-outline-secondary" th:href="${#httpServletRequest.requestURI}">
+                <i class="bi bi-x-lg me-1"></i>
+                <span th:text="#{common.clear}">Clear</span>
+            </a>
+        </div>
+
+        <!-- Results Count -->
+        <div class="col-md-auto text-end" th:if="${totalCount != null}">
+            <th:block th:with="countStr=${#strings.toString(totalCount.intValue())}">
+                <span class="text-muted" th:text="${countStr + ' ' + #messages.msg('message.results')}"></span>
+            </th:block>
+        </div>
+    </form>
+    
+    <script th:inline="javascript">
+        function submitForm() {
+            document.getElementById('dynamicSearchForm').submit();
+        }
+        
+        function clearSearchField() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('dynamicSearchForm').submit();
+        }
+    </script>
+    </th:block>
+</div>
+
+<!-- Simple Dynamic Search - for basic pages without status filter -->
+<div th:fragment="search-simple(entityClass, searchPlaceholder)"
+     class="mb-4"
+     th:with="placeholderText=${searchPlaceholder} ?: #{common.search.placeholder}">
+    <form th:action="${#httpServletRequest.requestURI}" method="get" class="row g-3 align-items-center">
+        <div class="col-md">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="searchInput" th:name="search"
+                       th:placeholder="${placeholderText}" th:value="${search}">
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch"
+                        onclick="window.location.href=window.location.pathname" th:title="#{common.clear}">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search me-1"></i>
+                <span th:text="#{common.search}">Search</span>
+            </button>
+        </div>
+        <div class="col-md text-end" th:if="${totalCount != null}">
+            <th:block th:with="countStr=${#strings.toString(totalCount.intValue())}">
+                <span class="text-muted" th:text="${countStr + ' ' + #messages.msg('message.results')}"></span>
+            </th:block>
+        </div>
+    </form>
+</div>

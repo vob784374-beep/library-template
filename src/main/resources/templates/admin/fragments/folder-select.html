@@ -1,0 +1,9 @@
+<th:block th:fragment="select">
+    <select class="form-select" id="cloudinaryFolder" name="cloudinaryFolder" onchange="window.toggleCustomFolder(this)">
+        <option value="library-files">library-files (Default)</option>
+        <th:block th:each="folder : ${cloudinaryFolders}">
+            <option th:if="${folder != 'library-files'}" th:value="${folder}" th:text="${folder}"></option>
+        </th:block>
+        <option value="custom">Custom Folder...</option>
+    </select>
+</th:block>

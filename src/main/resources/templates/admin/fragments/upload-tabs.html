@@ -1,0 +1,15 @@
+<div th:fragment="upload-tabs">
+    <!-- Radio buttons for tab switching -->
+    <input type="radio" name="uploadMethod" id="uploadLocal" value="local" checked>
+    <input type="radio" name="uploadMethod" id="uploadCloudinary" value="cloudinary">
+    
+    <!-- Tab labels -->
+    <div class="upload-tabs">
+        <label for="uploadLocal" class="upload-tab">
+            <i class="fas fa-hdd"></i> Local Storage
+        </label>
+        <label for="uploadCloudinary" class="upload-tab">
+            <i class="fas fa-cloud-upload-alt"></i> Cloudinary <span class="cloudinary-badge">Cloud</span>
+        </label>
+    </div>
+</div>

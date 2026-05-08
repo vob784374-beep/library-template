@@ -1,0 +1,23 @@
+/* Borrow-specific CSS */
+
+/* Table styling */
+.borrow-table .table th {
+    background-color: #fd7e14;
+    color: white;
+}
+
+.borrow-table .table tbody tr:hover {
+    background-color: #fff3cd;
+}
+
+/* Borrow form styling */
+.borrow-form .btn-success {
+    background-color: #fd7e14;
+    border-color: #fd7e14;
+    color: white;
+}
+
+.borrow-form .btn-success:hover {
+    background-color: #e8590c;
+    border-color: #e8590c;
+}

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{books.view}">View Book</title>
+    <style>
+        .detail-section-title { 
+            color: #495057; 
+            font-weight: 600; 
+            font-size: 0.875rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .detail-label { color: #6c757d; font-size: 0.8125rem; font-weight: 500; }
+        .detail-value { color: #212529; font-weight: 600; }
+        .info-badge { font-size: 0.875rem; padding: 0.35rem 0.75rem; font-weight: 500; }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            text-align: center;
+            box-shadow: 0 0.5rem 1rem rgba(102, 126, 234, 0.3);
+        }
+        .stat-box.secondary { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); box-shadow: 0 0.5rem 1rem rgba(17, 153, 142, 0.3); }
+        .stat-box.warning { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); box-shadow: 0 0.5rem 1rem rgba(245, 87, 108, 0.3); }
+        .stat-value { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+        .stat-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.95; letter-spacing: 0.5px; }
+        .book-cover {
+            width: 100%;
+            max-width: 220px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 0.75rem;
+            box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,0.2);
+        }
+        .book-title { font-size: 1.5rem; font-weight: 700; color: #212529; }
+        .book-author { font-size: 1.1rem; color: #6c757d; font-weight: 500; }
+        .data-highlight {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-left: 4px solid #0d6efd;
+        }
+        .data-row { padding: 0.5rem 0; border-bottom: 1px solid #f0f0f0; }
+        .data-row:last-child { border-bottom: none; }
+        
+        /* Category Pill Styles */
+        .category-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            border-radius: 12px;
+            white-space: nowrap;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .category-pill:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            cursor: help;
+        }
+        /* Color variations for categories */
+        .category-color-0 { background-color: #e3f2fd; color: #1976d2; border: 1px solid #90caf9; }
+        .category-color-1 { background-color: #f3e5f5; color: #7b1fa2; border: 1px solid #ce93d8; }
+        .category-color-2 { background-color: #e8f5e9; color: #388e3c; border: 1px solid #a5d6a7; }
+        .category-color-3 { background-color: #fff3e0; color: #f57c00; border: 1px solid #ffcc80; }
+        .category-color-4 { background-color: #fce4ec; color: #c2185b; border: 1px solid #f48fb1; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center">
+                <a href="/admin/books" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left fs-5"></i>
+                </a>
+                <div>
+                    <h4 class="mb-0 text-secondary" th:text="${book.bookCode}">BKN-2024-0001</h4>
+                </div>
+            </div>
+            <a th:href="@{/admin/books/edit/{bookCode}(bookCode=${book.bookCode})}" class="btn btn-primary btn-lg">
+                <i class="bi bi-pencil me-2"></i><span th:text="#{books.edit}">Edit Book</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- Book Cover & Basic Info -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-lg h-100" style="border-radius: 1rem;">
+                    <div class="card-body text-center p-4">
+                        <div class="mb-4">
+                            <!-- Display first thumbnail from thumbnails collection, fallback to imagePath, then default -->
+                            <th:block th:if="${book.thumbnails != null and not book.thumbnails.empty}">
+                                <th:block th:with="firstThumb=${book.thumbnails.iterator().next()}">
+                                    <img th:src="${firstThumb.externalUrl != null ? firstThumb.externalUrl : firstThumb.storagePath}" 
+                                         alt="Book Cover" class="book-cover">
+                                </th:block>
+                            </th:block>
+                            <img th:if="${book.thumbnails == null or book.thumbnails.empty}" 
+                                 th:src="${book.imagePath != null && !book.imagePath.isEmpty()} ? @{${book.imagePath}} : @{/images/default-book.png}" 
+                                 alt="Book Cover" class="book-cover">
+                        </div>
+                        
+                        <!-- Additional thumbnails gallery -->
+                        <div th:if="${book.thumbnails != null and book.thumbnails.size() > 1}" class="d-flex flex-wrap gap-2 justify-content-center mt-3">
+                            <th:block th:each="thumb, iterStat : ${book.thumbnails}">
+                                <img th:if="${iterStat.index > 0}" 
+                                     th:src="${thumb.externalUrl != null ? thumb.externalUrl : thumb.storagePath}" 
+                                     th:alt="${thumb.name}" 
+                                     style="width: 60px; height: 80px; object-fit: cover; border-radius: 4px; cursor: pointer;"
+                                     class="border">
+                            </th:block>
+                        </div>
+                        <h3 class="book-title mb-2" th:text="${book.title}">Book Title</h3>
+                        <p class="book-author mb-3" th:text="${book.author}">Author Name</p>
+                        <div class="d-flex justify-content-center gap-2 mb-3">
+                            <span class="badge bg-primary info-badge" th:text="${book.isbn}">ISBN</span>
+                            <span class="badge fs-6" 
+                                  th:classappend="${book.publicationStatus == 'PUBLISHED'} ? 'bg-success' : 
+                                                   (${book.publicationStatus == 'DRAFT'} ? 'bg-secondary' : 
+                                                   (${book.publicationStatus == 'PENDING'} ? 'bg-warning' : 'bg-info text-dark'))"
+                                  th:text="${book.publicationStatus}" style="padding: 0.5rem 1rem;"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics & Details -->
+            <div class="col-lg-8">
+                <!-- Statistics -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="stat-box">
+                            <div class="stat-value" th:text="${book.totalCopies ?: 0}">0</div>
+                            <div class="stat-label">Total Copies</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box secondary">
+                            <div class="stat-value" th:text="${book.availableCopies ?: 0}">0</div>
+                            <div class="stat-label">Available</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box warning">
+                            <div class="stat-value" th:text="${T(java.lang.Math).max(0, (book.totalCopies ?: 0) - (book.availableCopies ?: 0))}">0</div>
+                            <div class="stat-label">Borrowed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div class="card border-0 shadow-lg mb-4" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="detail-section-title"><i class="bi bi-bookmarks-fill text-primary me-2"></i>Categories</h5>
+                        <div class="d-flex flex-wrap gap-2">
+                            <th:block th:if="${book.categories != null and not book.categories.empty}">
+                                <span th:each="cat, iterStat : ${book.categories}" 
+                                      class="category-pill" 
+                                      th:classappend="'category-color-' + (${cat.id % 5})"
+                                      th:text="${cat.name}"
+                                      th:title="${cat.description}"
+                                      style="padding: 6px 14px; font-size: 0.875rem;"></span>
+                            </th:block>
+                            <span th:if="${book.categories == null or book.categories.empty}" class="text-muted">No categories assigned</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Details -->
+                <div class="card border-0 shadow-lg" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="detail-section-title"><i class="bi bi-book text-primary me-2"></i>Publication Information</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Publisher</span>
+                                    <span class="detail-value fs-5" th:text="${book.publisher ?: 'Not specified'}"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Year</span>
+                                    <span class="detail-value fs-5" th:text="${book.publicationYear ?: '-'}"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Edition</span>
+                                    <span class="detail-value fs-5" th:text="${book.edition ?: '-'}"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Language</span>
+                                    <span class="detail-value fs-5" th:text="${book.language ?: '-'}"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Pages</span>
+                                    <span class="detail-value fs-5" th:text="${book.pages ?: '-'}"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Shelf</span>
+                                    <span class="detail-value fs-5" th:text="${book.shelfLocation ?: '-'}"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="detail-section-title mt-4"><i class="bi bi-card-text text-primary me-2"></i>Description</h5>
+                        <div class="data-highlight">
+                            <p class="mb-0 detail-value fs-5" th:text="${book.description ?: 'No description available'}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

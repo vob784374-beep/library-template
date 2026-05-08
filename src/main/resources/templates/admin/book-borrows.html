@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{borrows.book.history}">Book Borrow History</title>
+    <link th:href="@{/css/borrow.css}" rel="stylesheet">
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0" th:text="#{borrows.book.history}">Book Borrow History</h5>
+                        <p class="text-muted mb-0" th:if="${book != null}">
+                            <i class="bi bi-book me-1"></i><span th:text="${book.title}"></span>
+                            <span th:if="${book.isbn != null}" class="ms-2 text-muted">ISBN: <span th:text="${book.isbn}"></span></span>
+                        </p>
+                    </div>
+                    <a th:href="@{/admin/borrows}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i><span th:text="#{books.back}">Back</span>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4" th:text="#{readers.name.label}">Reader Name</th>
+                                <th th:text="#{borrows.borrow.date}">Borrow Date</th>
+                                <th th:text="#{borrows.due.date}">Due Date</th>
+                                <th th:text="#{borrows.return.date}">Return Date</th>
+                                <th th:text="#{borrows.fine}">Fine</th>
+                                <th th:text="#{borrows.renewals}">Renewals</th>
+                                <th th:text="#{borrows.status}">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="borrow : ${borrows}" th:if="${borrows != null}" class="align-middle">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary bg-opacity-10 rounded me-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                            <i class="bi bi-person text-primary"></i>
+                                        </div>
+                                        <a th:href="@{/admin/readers/{id}(id=${borrow.reader.id})}" th:text="${borrow.reader.name}"></a>
+                                    </div>
+                                </td>
+                                <td th:text="${#temporals.format(borrow.borrowDate, dateFormat)}"></td>
+                                <td th:text="${#temporals.format(borrow.dueDate, dateFormat)}"></td>
+                                <td>
+                                    <span th:if="${borrow.actualReturnDate != null}" th:text="${#temporals.format(borrow.actualReturnDate, dateFormat)}"></span>
+                                    <span th:if="${borrow.actualReturnDate == null}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${borrow.fineAmount != null and borrow.fineAmount > 0}" 
+                                          th:text="${currentLocale.language == 'vi' ? #numbers.formatDecimal(borrow.fineAmount * 24500, 1, 'COMMA', 0, 'DEFAULT') + ' VND' : '$' + #numbers.formatDecimal(borrow.fineAmount, 1, 'DEFAULT', 0, 'DEFAULT')}"></span>
+                                    <span th:if="${borrow.fineAmount == null or borrow.fineAmount == 0}" class="text-muted">-</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary" th:text="${borrow.renewalCount ?: 0}"></span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="${borrow.status == 'BORROWED'} ? 'bg-warning text-dark' : (${borrow.status == 'RETURNED'} ? 'bg-success' : (${borrow.status == 'OVERDUE_RETURNED'} ? 'bg-danger' : 'bg-info'))"
+                                          th:text="${#messages.msg('borrows.status.' + (borrow.status ?: 'unknown').toLowerCase())}"></span>
+                                </td>
+                            </tr>
+                            <tr th:if="${borrows == null or borrows.isEmpty()}">
+                                <td colspan="7" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                                    <span th:text="#{borrows.no.borrows}">No borrows found</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <nav aria-label="Book borrows pagination" class="mt-4" th:if="${totalPages > 1}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/borrows/book/{bookId}(bookId=${book.id}, page=${currentPage - 1})}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/borrows/book/{bookId}(bookId=${book.id}, page=${i})}" th:text="${i + 1}"></a>
+                </li>
+                <li class="page-item" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/borrows/book/{bookId}(bookId=${book.id}, page=${currentPage + 1})}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</body>
+</html>

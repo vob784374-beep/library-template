@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{borrows.title}">Borrows</title>
+    <link th:href="@{/css/borrow.css}" rel="stylesheet">
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Overdue Books Section -->
+        <div id="overdueSection" class="card mb-4 border-warning" th:if="${overdueBooks != null and not overdueBooks.isEmpty()}">
+            <div class="card-header bg-warning text-dark py-3">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i><span th:text="#{borrows.overdue}">Overdue Books</span></h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning mb-0">
+                    <strong th:text="#{borrows.error.overdue}">There are [[${overdueBooks.size()}]] overdue books</strong><br>
+                    <span th:text="#{borrows.fine}">Total fines</span>:
+                    <span th:text="${totalFines != null ? (currentLocale.language == 'vi' ? #numbers.formatDecimal(totalFines * 24500, 1, 'COMMA', 0, 'DEFAULT') : #numbers.formatDecimal(totalFines, 1, 'DEFAULT', 0, 'DEFAULT')) + ' ' + currencySymbol : '0 ' + currencySymbol}" class="fw-bold"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0" th:text="#{borrows.title}">Borrow Management</h5>
+                    <button th:if="${@securityService.hasPermission('EDIT_BORROWS')}" type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#borrowModal">
+                        <i class="bi bi-plus-circle me-1"></i><span th:text="#{borrows.add}">New Borrow</span>
+                    </button>
+                </div>
+                
+                <!-- Quick Filter Tabs -->
+                <ul class="nav nav-tabs mt-3" id="borrowFilterTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link" th:classappend="${status == null or status == 'ALL'} ? 'active'" 
+                           th:href="@{/admin/borrows}">
+                            <span th:text="#{borrows.filter.all}">All</span>
+                            <span class="badge bg-secondary ms-1" th:text="${totalCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link text-warning" th:classappend="${status == 'BORROWED'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='BORROWED')}">
+                            <i class="bi bi-book me-1"></i><span th:text="#{borrows.status.borrowed}">Borrowed</span>
+                            <span class="badge bg-warning text-dark ms-1" th:text="${borrowedCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link text-danger" th:classappend="${status == 'OVERDUE'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='OVERDUE')}">
+                            <i class="bi bi-exclamation-triangle me-1"></i><span th:text="#{borrows.status.overdue}">Overdue</span>
+                            <span class="badge bg-danger ms-1 text-white" th:text="${overdueCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link text-success" th:classappend="${status == 'RETURNED'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='RETURNED')}">
+                            <i class="bi bi-check-circle me-1"></i><span th:text="#{borrows.status.returned}">Returned</span>
+                            <span class="badge bg-success ms-1" th:text="${returnedCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link text-dark" th:classappend="${status == 'OVERDUE_RETURNED'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='OVERDUE_RETURNED')}">
+                            <i class="bi bi-arrow-return-left me-1"></i><span th:text="#{borrows.status.overdue_returned}">Overdue Returned</span>
+                            <span class="badge bg-dark ms-1 text-white" th:text="${overdueReturnedCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link text-secondary" th:classappend="${status == 'RENEWED'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='RENEWED')}">
+                            <i class="bi bi-arrow-clockwise me-1"></i><span th:text="#{borrows.status.renewed}">Renewed</span>
+                            <span class="badge bg-secondary ms-1" th:text="${renewedCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link" th:classappend="${status == 'LOST'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='LOST')}">
+                            <i class="bi bi-x-circle me-1"></i><span th:text="#{borrows.status.lost}">Lost</span>
+                            <span class="badge bg-danger ms-1 text-white" th:text="${lostCount ?: 0}"></span>
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link text-info" th:classappend="${status == 'DUE_SOON'} ? 'active'" 
+                           th:href="@{/admin/borrows(status='DUE_SOON')}">
+                            <i class="bi bi-clock-history me-1"></i><span th:text="#{borrows.due.soon}">Due Soon</span>
+                            <span class="badge bg-info text-dark ms-1" th:text="${dueSoonCount ?: 0}"></span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div th:replace="common/dynamic-search :: search(${entityClass}, #{borrows.search}, true, true, true)"></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4" th:text="#{books.title.label}">Book Title</th>
+                                <th th:text="#{readers.name.label}">Reader Name</th>
+                                <th th:text="#{borrows.borrow.date}">Borrow Date</th>
+                                <th th:text="#{borrows.due.date}">Due Date</th>
+                                <th th:text="#{borrows.return.date}">Return Date</th>
+                                <th th:text="#{borrows.fine}">Fine</th>
+                                <th style="width: 80px;" th:text="#{borrows.renewals}">Renewals</th>
+                                <th style="width: 100px;" th:text="#{borrows.status}">Status</th>
+                                <th class="text-end pe-4" style="width: 120px;" th:text="#{books.actions}">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="borrow : ${borrows}" th:if="${borrows != null}" class="align-middle">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-success bg-opacity-10 rounded me-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                            <i class="bi bi-book text-success"></i>
+                                        </div>
+                                        <span th:text="${borrow.book.title}"></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <i class="bi bi-person me-1 text-muted"></i><span th:text="${borrow.reader.name}"></span>
+                                </td>
+                                <td>
+                                    <span th:if="${borrow.borrowDate != null}" th:text="${#temporals.format(borrow.borrowDate, dateFormat)}"></span>
+                                    <span th:if="${borrow.borrowDate == null}" class="text-muted">N/A</span>
+                                </td>
+                                <td>
+                                    <span th:if="${borrow.dueDate != null}" th:text="${#temporals.format(borrow.dueDate, dateFormat)}"></span>
+                                    <span th:if="${borrow.dueDate == null}" class="text-muted">N/A</span>
+                                </td>
+                                <td>
+                                    <span th:if="${borrow.actualReturnDate != null}" th:text="${#temporals.format(borrow.actualReturnDate, dateFormat)}"></span>
+                                    <span th:if="${borrow.actualReturnDate == null}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${borrow.fineAmount != null and borrow.fineAmount > 0}" th:text="${currentLocale.language == 'vi' ? #numbers.formatDecimal(borrow.fineAmount * 24500, 1, 'COMMA', 0, 'DEFAULT') + ' ' + currencySymbol : #numbers.formatDecimal(borrow.fineAmount, 1, 'DEFAULT', 0, 'DEFAULT') + ' ' + currencySymbol}"></span>
+                                    <span th:if="${borrow.fineAmount == null or borrow.fineAmount == 0}" class="text-muted">-</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary" th:text="${borrow.renewalCount ?: 0}"></span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="${borrow.status == 'BORROWED'} ? 'bg-warning text-dark' : (${borrow.status == 'RETURNED'} ? 'bg-success' : (${borrow.status == 'OVERDUE_RETURNED'} ? 'bg-danger' : 'bg-info'))"
+                                          th:text="${#messages.msg('borrows.status.' + (borrow.status ?: 'unknown').toLowerCase())}"></span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <!-- Quick Actions for Edit Permission -->
+                                    <div class="btn-group btn-group-sm shadow-sm" role="group" th:if="${@securityService.hasPermission('EDIT_BORROWS')}">
+                                        <button th:if="${borrow.status == 'BORROWED'}" type="button" class="btn btn-success"
+                                                th:onclick="'returnBook(' + ${borrow.id} + ')'" th:title="#{borrows.return}">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                        <button th:if="${borrow.status == 'BORROWED' and borrow.renewalCount < 3}" type="button" class="btn btn-warning"
+                                                th:onclick="'renewBook(' + ${borrow.id} + ')'" th:title="#{borrows.renew}">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-secondary"
+                                                th:onclick="'viewDetails(' + ${borrow.id} + ')'" th:title="#{books.view}">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-dark" data-bs-toggle="dropdown" aria-expanded="false" th:title="#{common.actions}">
+                                                <i class="bi bi-list-task"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                                <li><h6 class="dropdown-header" th:text="#{borrows.quick.action}">Quick Actions</h6></li>
+                                                <li><button class="dropdown-item" th:onclick="quickStatus([[${borrow.id}]], 'BORROWED', 'Reset to Borrowed')">
+                                                    <i class="bi bi-book text-primary me-2"></i>Reset to Borrowed
+                                                </button></li>
+                                                <li><button class="dropdown-item" th:onclick="quickStatus([[${borrow.id}]], 'RENEWED', 'Mark as Renewed')">
+                                                    <i class="bi bi-arrow-repeat text-info me-2"></i>Mark as Renewed
+                                                </button></li>
+                                                <li><button class="dropdown-item" th:onclick="quickStatus([[${borrow.id}]], 'RETURNED', 'Mark as Returned')">
+                                                    <i class="bi bi-check-circle text-success me-2"></i>Mark as Returned
+                                                </button></li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><button class="dropdown-item text-warning" th:onclick="quickStatus([[${borrow.id}]], 'OVERDUE', 'Mark as Overdue')">
+                                                    <i class="bi bi-exclamation-triangle me-2"></i>Mark as Overdue
+                                                </button></li>
+                                                <li><button class="dropdown-item" th:onclick="quickStatus([[${borrow.id}]], 'OVERDUE_RETURNED', 'Overdue Returned')">
+                                                    <i class="bi bi-arrow-return-left text-dark me-2"></i>Overdue Returned
+                                                </button></li>
+                                                <li><button class="dropdown-item text-danger" th:onclick="quickStatus([[${borrow.id}]], 'LOST', 'Mark as Lost')">
+                                                    <i class="bi bi-slash-circle me-2"></i>Mark as Lost
+                                                </button></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <!-- View Only Mode -->
+                                    <div class="btn-group btn-group-sm" role="group" th:unless="${@securityService.hasPermission('EDIT_BORROWS')}">
+                                        <button type="button" class="btn btn-secondary"
+                                                th:onclick="'viewDetails(' + ${borrow.id} + ')'" th:title="#{books.view}">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${borrows == null or borrows.isEmpty()}">
+                                <td colspan="9" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                                    <span th:text="#{borrows.no.borrows}">No borrows found</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <nav aria-label="Borrows pagination" class="mt-4" th:if="${totalPages > 1}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/borrows(page=${currentPage - 1}, search=${search}, status=${status}, sort=${sort}, order=${order})}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/borrows(page=${i}, search=${search}, status=${status}, sort=${sort}, order=${order})}" th:text="${i + 1}"></a>
+                </li>
+                <li class="page-item" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/borrows(page=${currentPage + 1}, search=${search}, status=${status}, sort=${sort}, order=${order})}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <script th:inline="javascript">
+        /*<![CDATA[*/
+        var csrfToken = /*[[${_csrf.token}]]*/ null;
+        var csrfParam = /*[[${_csrf.parameterName}]]*/ '_csrf';
+        
+        function returnBook(id) {
+            Alert.confirm(
+                'Confirm return book?',
+                'Return Book',
+                function() {
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/admin/borrows/return/' + id;
+                    var csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = csrfParam;
+                    csrfInput.value = csrfToken;
+                    form.appendChild(csrfInput);
+                    document.body.appendChild(form);
+                    form.submit();
+                },
+                function() {
+                    console.log('Return cancelled');
+                },
+                'success'
+            );
+        }
+
+        function renewBook(id) {
+            Alert.confirm(
+                'Confirm renew book?',
+                'Renew Book',
+                function() {
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/admin/borrows/renew/' + id;
+                    var csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = csrfParam;
+                    csrfInput.value = csrfToken;
+                    form.appendChild(csrfInput);
+                    document.body.appendChild(form);
+                    form.submit();
+                },
+                function() {
+                    console.log('Renew cancelled');
+                },
+                'primary'
+            );
+        }
+
+        function viewDetails(id) {
+            console.log('Fetching details for borrow id:', id);
+            
+            // Find the borrow data from the table
+            var rows = document.querySelectorAll('tbody tr');
+            var borrowData = null;
+            
+            rows.forEach(function(row) {
+                var onclick = row.querySelector('button[onclick^="viewDetails"]')?.getAttribute('onclick');
+                if (onclick && onclick.includes('viewDetails(' + id + ')')) {
+                    // Extract data from the row
+                    var bookTitle = row.querySelector('td:nth-child(1) span')?.textContent || '-';
+                    var readerName = row.querySelector('td:nth-child(2) span')?.textContent || '-';
+                    var borrowDate = row.querySelector('td:nth-child(3)')?.textContent || '-';
+                    var dueDate = row.querySelector('td:nth-child(4)')?.textContent || '-';
+                    var returnDate = row.querySelector('td:nth-child(5)')?.textContent || '-';
+                    var statusBadge = row.querySelector('td:nth-child(8) .badge');
+                    var status = statusBadge?.textContent || '-';
+                    
+                    document.getElementById('detailId').textContent = id;
+                    document.getElementById('detailBook').textContent = bookTitle;
+                    document.getElementById('detailReader').textContent = readerName;
+                    document.getElementById('detailBorrowDate').textContent = borrowDate.trim();
+                    document.getElementById('detailDueDate').textContent = dueDate.trim();
+                    document.getElementById('detailReturnDate').textContent = returnDate.trim();
+                    document.getElementById('detailStatus').textContent = status;
+                    
+                    // Set status badge color
+                    var statusEl = document.getElementById('detailStatus');
+                    if (statusBadge) {
+                        statusEl.className = 'badge ' + statusBadge.className;
+                    } else {
+                        statusEl.className = 'badge bg-secondary';
+                    }
+                    
+                    borrowData = true;
+                }
+            });
+            
+            if (!borrowData) {
+                // Fallback: set default values
+                document.getElementById('detailId').textContent = id;
+                document.getElementById('detailBook').textContent = 'Loading...';
+                document.getElementById('detailReader').textContent = 'Loading...';
+                document.getElementById('detailBorrowDate').textContent = 'Loading...';
+                document.getElementById('detailDueDate').textContent = 'Loading...';
+                document.getElementById('detailReturnDate').textContent = 'Loading...';
+                document.getElementById('detailStatus').textContent = 'Loading...';
+            }
+            
+            var modal = new bootstrap.Modal(document.getElementById('borrowDetailsModal'));
+            modal.show();
+        }
+        
+        function quickStatus(id, newStatus, actionName) {
+            console.log('quickStatus called:', id, newStatus, actionName);
+            console.log('CSRF token:', csrfToken, 'CSRF param:', csrfParam);
+            
+            // Determine alert color based on status
+            var alertType = 'primary';
+            if (newStatus === 'RETURNED' || newStatus === 'OVERDUE_RETURNED') {
+                alertType = 'success';
+            } else if (newStatus === 'OVERDUE' || newStatus === 'LOST') {
+                alertType = 'danger';
+            } else if (newStatus === 'BORROWED') {
+                alertType = 'primary';
+            } else if (newStatus === 'RENEWED') {
+                alertType = 'info';
+            }
+            
+            Alert.confirm(
+                'Confirm status change: ' + actionName + '?',
+                'Quick Status',
+                function() {
+                    console.log('Submitting status update...');
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/admin/borrows/status/' + id;
+                    
+                    var statusInput = document.createElement('input');
+                    statusInput.type = 'hidden';
+                    statusInput.name = 'status';
+                    statusInput.value = newStatus;
+                    form.appendChild(statusInput);
+                    
+                    var csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = csrfParam || '_csrf';
+                    csrfInput.value = csrfToken || '';
+                    form.appendChild(csrfInput);
+                    
+                    console.log('Form action:', form.action);
+                    document.body.appendChild(form);
+                    form.submit();
+                },
+                function() {
+                    console.log('User cancelled status update');
+                },
+                alertType
+            );
+        }
+        /*]]>*/
+        </script>
+
+        <!-- Borrow Details Modal -->
+        <div class="modal fade" id="borrowDetailsModal" tabindex="-1" aria-labelledby="borrowDetailsModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-light">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                <i class="bi bi-info-circle-fill text-primary fs-4"></i>
+                            </div>
+                            <div>
+                                <h5 class="modal-title mb-0" id="borrowDetailsModalLabel">Borrow Details</h5>
+                                <small class="text-muted">Record #<span id="detailId">-</span></small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <div class="p-3">
+                            <!-- Book Info -->
+                            <div class="detail-item mb-3">
+                                <div class="d-flex align-items-start">
+                                    <div class="detail-icon bg-success bg-opacity-10 rounded p-2 me-3">
+                                        <i class="bi bi-book text-success"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <small class="text-muted d-block">Book</small>
+                                        <strong id="detailBook" class="fs-6">-</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Reader Info -->
+                            <div class="detail-item mb-3">
+                                <div class="d-flex align-items-start">
+                                    <div class="detail-icon bg-info bg-opacity-10 rounded p-2 me-3">
+                                        <i class="bi bi-person-fill text-info"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <small class="text-muted d-block">Reader</small>
+                                        <strong id="detailReader" class="fs-6">-</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="my-3">
+                            
+                            <!-- Dates Row -->
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <div class="detail-item">
+                                        <div class="d-flex align-items-center mb-1">
+                                            <i class="bi bi-calendar-event text-primary me-2"></i>
+                                            <small class="text-muted">Borrow Date</small>
+                                        </div>
+                                        <strong id="detailBorrowDate" class="fs-6">-</strong>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="detail-item">
+                                        <div class="d-flex align-items-center mb-1">
+                                            <i class="bi bi-calendar-check text-warning me-2"></i>
+                                            <small class="text-muted">Due Date</small>
+                                        </div>
+                                        <strong id="detailDueDate" class="fs-6">-</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Return Date -->
+                            <div class="detail-item mb-3">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-arrow-return text-success me-2"></i>
+                                    <small class="text-muted me-2">Return Date</small>
+                                    <span id="detailReturnDate" class="text-muted">-</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Status -->
+                            <div class="detail-item">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-flag-fill me-2"></i>
+                                    <small class="text-muted me-2">Status</small>
+                                    <span id="detailStatus" class="badge">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg me-1"></i>Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- New Borrow Modal -->
+        <div class="modal fade" id="borrowModal" tabindex="-1" aria-labelledby="borrowModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="borrowModalLabel" th:text="#{borrows.add}">New Borrow</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form th:action="@{/admin/borrows}" method="post">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="bookId" class="form-label" th:text="#{borrows.book.label}">Book</label>
+                                <select class="form-select" id="bookId" name="bookId" required>
+                                    <option value="" th:text="#{books.title}">Select a book</option>
+                                    <th:block th:each="book : ${books}">
+                                        <option th:value="${book.id}" th:text="${book.title} + ' by ' + ${book.author}"></option>
+                                    </th:block>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="readerId" class="form-label" th:text="#{borrows.reader.label}">Reader</label>
+                                <select class="form-select" id="readerId" name="readerId" required>
+                                    <option value="" th:text="#{readers.title}">Select a reader</option>
+                                    <th:block th:each="reader : ${readers}">
+                                        <option th:value="${reader.id}" th:text="${reader.name} + ' (' + ${reader.membershipNumber} + ')'"></option>
+                                    </th:block>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="dueDate" class="form-label" th:text="#{borrows.due.date}">Due Date</label>
+                                <input type="date" class="form-control" id="dueDate" name="dueDate" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" th:text="#{app.cancel}">Cancel</button>
+                            <button type="submit" class="btn btn-primary" th:text="#{app.save}">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

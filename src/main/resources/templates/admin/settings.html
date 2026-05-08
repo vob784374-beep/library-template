@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{settings.title}">Settings</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2 class="fw-bold" th:text="#{settings.title}">Settings</h2>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i><span th:text="#{nav.user.profile}">User Profile</span></h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <!-- Avatar Display -->
+                            <div class="mb-3" style="width: 120px; height: 120px; margin: 0 auto;">
+                                <th:block th:if="${currentUser != null and currentUser.avatar != null and currentUser.avatar.externalUrl != null}">
+                                    <a th:href="${currentUser.avatar.externalUrl}" target="_blank" title="Click to view full size">
+                                        <img th:src="${currentUser.avatar.externalUrl}" 
+                                             alt="Avatar" 
+                                             class="rounded-circle"
+                                             style="width: 120px; height: 120px; object-fit: cover; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer;">
+                                    </a>
+                                </th:block>
+                                <th:block th:if="${currentUser != null and currentUser.avatar == null and currentUser.avatarPath != null}">
+                                    <a th:href="${currentUser.avatarPath}" target="_blank" title="Click to view full size">
+                                        <img th:src="${currentUser.avatarPath}" 
+                                             alt="Avatar" 
+                                             class="rounded-circle"
+                                             style="width: 120px; height: 120px; object-fit: cover; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer;">
+                                    </a>
+                                </th:block>
+                                <th:block th:if="${currentUser == null or (currentUser.avatar == null and currentUser.avatarPath == null)}">
+                                    <a th:href="'https://ui-avatars.com/api/?name=' + ${#httpServletRequest.remoteUser ?: 'User'} + '&background=0D6EFD&color=fff&size=600'" target="_blank" title="Click to view full size">
+                                        <img th:src="'https://ui-avatars.com/api/?name=' + ${#httpServletRequest.remoteUser ?: 'User'} + '&background=0D6EFD&color=fff&size=120'" 
+                                             alt="Default Avatar" 
+                                             class="rounded-circle"
+                                             style="width: 120px; height: 120px; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer;">
+                                    </a>
+                                </th:block>
+                            </div>
+                            <p class="text-muted small mb-2"><i class="bi bi-info-circle me-1"></i>Click avatar to view full size</p>
+                            <h5 class="text-center" th:text="${#httpServletRequest.remoteUser ?: 'User'}">Username</h5>
+                            <hr>
+                            <p class="mb-1"><strong th:text="#{nav.username}">Username</strong>: <span th:text="${#httpServletRequest.remoteUser ?: 'user'}">user</span></p>
+                            <p class="mb-0"><strong th:text="#{nav.role}">Role</strong>:
+                                <th:block th:if="${currentUser != null and currentUser.roles != null}">
+                                    <span th:each="role : ${currentUser.roles}" 
+                                          class="badge me-1"
+                                          th:classappend="${role.name == 'ADMIN' or role.name == 'MASTER'} ? 'bg-danger' : 'bg-primary'"
+                                          th:text="${role.name}">ROLE</span>
+                                </th:block>
+                                <th:block th:if="${currentUser == null or currentUser.roles == null or currentUser.roles.empty}">
+                                    <th:block sec:authorize="hasRole('ADMIN')">
+                                        <span class="badge bg-danger" th:text="#{nav.admin}">Admin</span>
+                                    </th:block>
+                                    <th:block sec:authorize="hasRole('USER')">
+                                        <span class="badge bg-primary" th:text="#{nav.user}">User</span>
+                                    </th:block>
+                                </th:block>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <!-- Language Settings -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="bi bi-translate me-2"></i><span th:text="#{settings.language}">Language Preference</span></h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted" th:text="#{settings.language.description}">Choose your preferred language</p>
+                            
+                            <form th:action="@{/admin/settings/language}" method="get">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check custom-radio">
+                                            <input class="form-check-input" type="radio" name="lang" id="langEn" 
+                                                   value="en" th:checked="${#locale.language == 'en' or #locale.language == null}">
+                                            <label class="form-check-label d-flex align-items-center" for="langEn">
+                                                <span class="me-2">🇺🇸</span>
+                                                <div>
+                                                    <strong th:text="#{app.language.english}">English</strong>
+                                                    <br>
+                                                    <small class="text-muted">Default language</small>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check custom-radio">
+                                            <input class="form-check-input" type="radio" name="lang" id="langVi" 
+                                                   value="vi" th:checked="${#locale.language == 'vi'}">
+                                            <label class="form-check-label d-flex align-items-center" for="langVi">
+                                                <span class="me-2">🇻🇳</span>
+                                                <div>
+                                                    <strong th:text="#{app.language.vietnamese}">Vietnamese</strong>
+                                                    <br>
+                                                    <small class="text-muted">Vietnamese Language</small>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-circle me-1"></i><span th:text="#{settings.save}">Save Settings</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Theme Settings -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="bi bi-palette me-2"></i><span th:text="#{settings.theme}">Theme</span></h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/admin/settings/save}" method="get">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check custom-radio">
+                                            <input class="form-check-input" type="radio" name="theme" id="themeLight" 
+                                                   value="light" th:checked="${settings.theme == null or settings.theme == 'light'}">
+                                            <label class="form-check-label d-flex align-items-center" for="themeLight">
+                                                <i class="bi bi-sun me-2 text-warning"></i>
+                                                <div>
+                                                    <strong th:text="#{settings.theme.light}">Light</strong>
+                                                    <br>
+                                                    <small class="text-muted">Clean and bright</small>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check custom-radio">
+                                            <input class="form-check-input" type="radio" name="theme" id="themeDark" 
+                                                   value="dark" th:checked="${settings.theme == 'dark'}">
+                                            <label class="form-check-label d-flex align-items-center" for="themeDark">
+                                                <i class="bi bi-moon me-2 text-secondary"></i>
+                                                <div>
+                                                    <strong th:text="#{settings.theme.dark}">Dark</strong>
+                                                    <br>
+                                                    <small class="text-muted">Easy on the eyes</small>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="lang" th:value="${#locale.language}">
+                                <button type="submit" class="btn btn-info text-white">
+                                    <i class="bi bi-check-circle me-1"></i><span th:text="#{settings.save}">Save Settings</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Notification Settings -->
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-warning">
+                            <h5 class="mb-0"><i class="bi bi-bell me-2"></i><span th:text="#{settings.notifications}">Notifications</span></h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/admin/settings/save}" method="get">
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="emailNotifications" id="emailNotifications" 
+                                           th:checked="${settings.emailNotifications == null or settings.emailNotifications}">
+                                    <label class="form-check-label" for="emailNotifications">
+                                        <i class="bi bi-envelope me-1"></i><span th:text="#{settings.email.notifications}">Email Notifications</span>
+                                    </label>
+                                </div>
+                                <input type="hidden" name="lang" th:value="${#locale.language}">
+                                <input type="hidden" name="theme" th:value="${settings.theme != null ? settings.theme : 'light'}">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-check-circle me-1"></i><span th:text="#{settings.save}">Save Settings</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Reset Settings -->
+                    <div class="card shadow-sm mt-4">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0"><i class="bi bi-arrow-counterclockwise me-2"></i><span th:text="#{settings.reset}">Reset Settings</span></h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted" th:text="#{settings.reset.description}">Restore all settings to default values</p>
+                            <a th:href="@{/admin/settings/reset}" class="btn btn-danger" 
+                               onclick="return confirm('Are you sure you want to reset all settings to default?');">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i><span th:text="#{settings.reset.button}">Reset to Default</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- User Management (Admin Only) -->
+                    <div class="card shadow-sm mt-4" sec:authorize="hasRole('MASTER')">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="bi bi-people-gear me-2"></i><span th:text="#{nav.user.management}">User Management</span></h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-3">Manage system users and their roles</p>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a th:href="@{/admin/management/users}" class="btn btn-dark">
+                                    <i class="bi bi-people me-1"></i><span th:text="#{nav.user.management}">User Management</span>
+                                </a>
+                                <a th:href="@{/admin/management/users/active}" class="btn btn-success">
+                                    <i class="bi bi-person-check me-1"></i><span th:text="#{users.active.title}">Active Users</span>
+                                </a>
+                                <a th:href="@{/admin/management/roles}" class="btn btn-outline-dark">
+                                    <i class="bi bi-shield me-1"></i><span th:text="#{nav.role.management}">Role Management</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .custom-radio .form-check-input:checked {
+            background-color: #198754;
+            border-color: #198754;
+        }
+        .custom-radio .form-check-input:checked + label {
+            color: #198754;
+        }
+        [data-theme="dark"] .text-muted {
+            color: #b8b8b8 !important;
+        }
+    </style>
+</body>
+</html>

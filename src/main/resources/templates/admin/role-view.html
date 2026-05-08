@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{role.view}">View Role</title>
+    <style>
+        .detail-section-title { 
+            color: #495057; 
+            font-weight: 600; 
+            font-size: 0.875rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .detail-label { color: #6c757d; font-size: 0.8125rem; font-weight: 500; }
+        .detail-value { color: #212529; font-weight: 600; }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 0.5rem 1.5rem rgba(102, 126, 234, 0.4);
+        }
+        .stat-value { font-size: 4rem; font-weight: 800; line-height: 1; }
+        .stat-label { font-size: 0.875rem; font-weight: 700; text-transform: uppercase; opacity: 0.95; letter-spacing: 1px; margin-top: 0.5rem; }
+        .data-highlight {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-left: 4px solid #0d6efd;
+        }
+        .permission-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 1px solid #e9ecef;
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s;
+        }
+        .permission-card:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1); 
+        }
+        .permission-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+        }
+        .permission-icon.read { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .permission-icon.write { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .permission-icon.delete { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .permission-icon.admin { background: linear-gradient(135deg, #f5af19 0%, #f12711 100%); }
+        .permission-icon i { font-size: 1.5rem; color: white; }
+        .role-name { font-size: 1.75rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center">
+                <a href="/admin/management/roles" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left fs-5"></i>
+                </a>
+                <div>
+                    <h4 class="mb-0 text-secondary">Role Details</h4>
+                </div>
+            </div>
+            <a th:href="@{/admin/management/roles/edit/{id}(id=${role.id})}" class="btn btn-primary btn-lg">
+                <i class="bi bi-pencil me-2"></i><span th:text="#{action.edit}">Edit Role</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- Role Overview -->
+            <div class="col-lg-4">
+                <div class="stat-box mb-4">
+                    <div class="stat-value" th:text="${#lists.size(role.permissions)}">0</div>
+                    <div class="stat-label">Total Permissions</div>
+                </div>
+                
+                <div class="card border-0 shadow-lg" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="detail-section-title"><i class="bi bi-person-badge me-2"></i><span th:text="#{roles.detail.title}">Role Information</span></h5>
+                        <div class="data-highlight mb-3">
+                            <span class="detail-label d-block">Role Name</span>
+                            <span class="role-name" th:text="${role.name}"></span>
+                        </div>
+                        <div class="data-highlight mb-0">
+                            <span class="detail-label d-block">Role ID</span>
+                            <span class="detail-value fs-5" th:text="${role.id}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Permissions List -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-lg h-100" style="border-radius: 1rem;">
+                    <div class="card-header bg-white py-3" style="border-radius: 1rem 1rem 0 0;">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-key me-2"></i>Permissions</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div th:if="${#lists.isEmpty(role.permissions)}" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox display-3 d-block mb-2 opacity-50"></i>
+                            <span class="fs-5">No permissions assigned to this role</span>
+                        </div>
+                        
+                        <div th:if="${!#lists.isEmpty(role.permissions)}">
+                            <div class="permission-card d-flex align-items-center" th:each="perm : ${role.permissions}">
+                                <div class="permission-icon flex-shrink-0" th:classappend="${perm.name.contains('VIEW') ? 'read' : (perm.name.contains('CREATE') or perm.name.contains('UPDATE') or perm.name.contains('MANAGE') ? 'write' : (perm.name.contains('DELETE') ? 'delete' : 'admin'))}">
+                                    <i class="bi" th:classappend="${perm.name.contains('VIEW') ? 'bi-eye' : (perm.name.contains('CREATE') or perm.name.contains('UPDATE') or perm.name.contains('MANAGE') ? 'bi-pencil' : (perm.name.contains('DELETE') ? 'bi-trash' : 'bi-gear'))}"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <span class="detail-value d-block fs-5" th:text="${perm.name}"></span>
+                                    <small class="text-muted" th:text="${perm.description}"></small>
+                                </div>
+                                <span class="badge bg-secondary fs-6" th:text="${perm.name.substring(0, perm.name.indexOf('_'))}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

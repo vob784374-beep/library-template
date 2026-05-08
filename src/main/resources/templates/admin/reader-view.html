@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="#{readers.view}">View Reader</title>
+    <style>
+        .detail-section-title { 
+            color: #495057; 
+            font-weight: 600; 
+            font-size: 0.875rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .detail-label { color: #6c757d; font-size: 0.8125rem; font-weight: 500; }
+        .detail-value { color: #212529; font-weight: 600; }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            text-align: center;
+            box-shadow: 0 0.5rem 1rem rgba(102, 126, 234, 0.3);
+        }
+        .stat-box.secondary { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); box-shadow: 0 0.5rem 1rem rgba(17, 153, 142, 0.3); }
+        .stat-box.warning { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); box-shadow: 0 0.5rem 1rem rgba(245, 87, 108, 0.3); }
+        .stat-value { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+        .stat-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.95; letter-spacing: 0.5px; }
+        .avatar-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            box-shadow: 0 0.5rem 1rem rgba(102, 126, 234, 0.4);
+        }
+        .avatar-circle i { font-size: 3.5rem; color: white; }
+        .data-highlight {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-left: 4px solid #0d6efd;
+        }
+        .reader-name { font-size: 1.5rem; font-weight: 700; color: #212529; }
+        .membership-badge { font-size: 1rem; padding: 0.5rem 1rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center">
+                <a href="/admin/readers" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left fs-5"></i>
+                </a>
+                <div>
+                    <h4 class="mb-0 text-secondary" th:text="${reader.membershipNumber}">MBR-0001</h4>
+                </div>
+            </div>
+            <a th:href="@{/admin/readers/edit/{id}(id=${reader.id})}" class="btn btn-primary btn-lg">
+                <i class="bi bi-pencil me-2"></i><span th:text="#{books.edit}">Edit Reader</span>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- Reader Profile -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-lg h-100" style="border-radius: 1rem;">
+                    <div class="card-body text-center p-4">
+                        <div class="avatar-circle">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <h3 class="reader-name mb-2" th:text="${reader.name}">Reader Name</h3>
+                        <p class="text-muted mb-3 fs-5">
+                            <th:block th:if="${reader.membershipType != null}" th:text="${reader.membershipType}"></th:block>
+                            <th:block th:unless="${reader.membershipType != null}">Member</th:block>
+                        </p>
+                        <span class="badge membership-badge" 
+                              th:classappend="${reader.status == 'ACTIVE'} ? 'bg-success' : (${reader.status == 'EXPIRED'} ? 'bg-warning text-dark' : 'bg-danger')">
+                            <th:block th:if="${#messages.msgOrNull('readers.status.' + reader.status.toLowerCase()) != null}" th:text="${#messages.msg('readers.status.' + reader.status.toLowerCase())}"></th:block>
+                            <th:block th:unless="${#messages.msgOrNull('readers.status.' + reader.status.toLowerCase()) != null}" th:text="${reader.status}"></th:block>
+                        </span>
+                        
+                        <hr class="my-4">
+                        
+                        <div class="text-start">
+                            <div class="data-highlight mb-2">
+                                <span class="detail-label d-block" th:text="#{readers.email.label}">Email</span>
+                                <a th:href="'mailto:' + ${reader.email}" class="detail-value fs-5 text-decoration-none" th:text="${reader.email}"></a>
+                            </div>
+                            <div class="data-highlight">
+                                <span class="detail-label d-block" th:text="#{readers.phone.label}">Phone</span>
+                                <th:block th:if="${reader.phone != null}">
+                                    <span class="detail-value fs-5" th:text="${reader.phone}"></span>
+                                </th:block>
+                                <th:block th:unless="${reader.phone != null}">
+                                    <span class="detail-value fs-5">-</span>
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics & Details -->
+            <div class="col-lg-8">
+                <!-- Statistics -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="stat-box">
+                            <div class="stat-value" th:text="${reader.maxBooksAllowed != null ? reader.maxBooksAllowed : 0}">0</div>
+                            <div class="stat-label">Max Books</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box secondary">
+                            <div class="stat-value" th:text="${reader.currentBooksCount != null ? reader.currentBooksCount : 0}">0</div>
+                            <div class="stat-label">Borrowed</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box warning">
+                            <th:block th:if="${reader.fines != null && reader.fines > 0}">
+                                <th:block th:if="${#locale.language == 'vi'}">
+                                    <div class="stat-value" th:text="${#numbers.formatDecimal(reader.fines * 24500, 1, 'COMMA', 0, 'DEFAULT') + ' ' + currencySymbol}">0 ₫</div>
+                                </th:block>
+                                <th:block th:unless="${#locale.language == 'vi'}">
+                                    <div class="stat-value" th:text="${#numbers.formatDecimal(reader.fines, 1, 'DEFAULT', 0, 'DEFAULT') + ' ' + currencySymbol}">0 $</div>
+                                </th:block>
+                            </th:block>
+                            <th:block th:unless="${reader.fines != null && reader.fines > 0}">
+                                <div class="stat-value" th:text="${'0 ' + currencySymbol}">0 ₫</div>
+                            </th:block>
+                            <div class="stat-label">Fines</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Membership Details -->
+                <div class="card border-0 shadow-lg mb-4" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="detail-section-title">💳 Membership Information</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Membership Number</span>
+                                    <span class="detail-value fs-4" th:text="${reader.membershipNumber}"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Membership Type</span>
+                                    <th:block th:if="${reader.membershipType != null}">
+                                        <span class="detail-value fs-5" th:text="${reader.membershipType}"></span>
+                                    </th:block>
+                                    <th:block th:unless="${reader.membershipType != null}">
+                                        <span class="detail-value fs-5">-</span>
+                                    </th:block>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Start Date</span>
+                                    <th:block th:if="${reader.membershipStartDate != null}">
+                                        <span class="detail-value fs-5" th:text="${#temporals.format(reader.membershipStartDate, dateFormat)}"></span>
+                                    </th:block>
+                                    <th:block th:unless="${reader.membershipStartDate != null}">
+                                        <span class="detail-value fs-5">-</span>
+                                    </th:block>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Expiry Date</span>
+                                    <th:block th:if="${reader.membershipExpiryDate != null}">
+                                        <span class="detail-value fs-5" th:text="${#temporals.format(reader.membershipExpiryDate, dateFormat)}"></span>
+                                    </th:block>
+                                    <th:block th:unless="${reader.membershipExpiryDate != null}">
+                                        <span class="detail-value fs-5">-</span>
+                                    </th:block>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Information -->
+                <div class="card border-0 shadow-lg" style="border-radius: 1rem;">
+                    <div class="card-body p-4">
+                        <h5 class="detail-section-title">📍 Contact Information</h5>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="data-highlight mb-3">
+                                    <span class="detail-label d-block">Address</span>
+                                    <th:block th:if="${reader.address != null}">
+                                        <span class="detail-value fs-5" th:text="${reader.address}"></span>
+                                    </th:block>
+                                    <th:block th:unless="${reader.address != null}">
+                                        <span class="detail-value fs-5">-</span>
+                                    </th:block>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="data-highlight">
+                                    <span class="detail-label d-block">Emergency Contact</span>
+                                    <th:block th:if="${reader.emergencyContact != null}">
+                                        <span class="detail-value fs-5" th:text="${reader.emergencyContact}"></span>
+                                    </th:block>
+                                    <th:block th:unless="${reader.emergencyContact != null}">
+                                        <span class="detail-value fs-5">-</span>
+                                    </th:block>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

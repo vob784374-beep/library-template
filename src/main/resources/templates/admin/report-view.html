@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="${report.title}">Report Details</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .detail-card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08);
+        }
+        
+        .info-item {
+            padding: 1rem;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+        }
+        
+        .info-value {
+            font-weight: 500;
+            color: #212529;
+        }
+        
+        .doc-content {
+            background: #f8f9fa;
+            border-radius: 0.5rem;
+            padding: 2rem;
+            min-height: 300px;
+        }
+        
+        .sheet-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .sheet-table th,
+        .sheet-table td {
+            border: 1px solid #dee2e6;
+            padding: 0.5rem;
+            text-align: left;
+        }
+        
+        .sheet-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .sheet-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-2 fw-bold text-dark">
+                    <i class="bi bi-file-earmark-text me-2 text-primary" 
+                       th:classappend="${report.type == T(com.example.library.entity.Report.ReportType).SHEET ? 'text-success' : 'text-primary'}"></i>
+                    <a th:if="${report.googleFileUrl != null}" th:href="${report.googleFileUrl}" target="_blank" class="text-dark text-decoration-none">
+                        <span th:text="${report.title}">Report Title</span>
+                        <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 0.5em;"></i>
+                    </a>
+                    <span th:if="${report.googleFileUrl == null}" th:text="${report.title}">Report Title</span>
+                </h1>
+                <p class="text-muted mb-0" th:text="${report.description}">Report description</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="${report.googleFileUrl}" target="_blank" class="btn btn-primary" 
+                   th:if="${report.googleFileUrl != null}">
+                    <i class="bi bi-box-arrow-up-right me-2"></i>
+                    <span th:text="#{report.open.google}">Open in Google</span>
+                </a>
+                <a href="/admin/report-management" class="btn btn-secondary" th:text="#{action.back}">Back</a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Column: Report Details -->
+            <div class="col-md-4">
+                <div class="card detail-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <span th:text="#{report.details}">Report Details</span>
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="info-item">
+                            <div class="info-label" th:text="#{report.type}">Type</div>
+                            <div class="info-value">
+                                <span class="badge" 
+                                      th:classappend="${report.type == T(com.example.library.entity.Report.ReportType).DOC ? 'bg-primary' : 'bg-success'}"
+                                      th:text="${report.type == T(com.example.library.entity.Report.ReportType).DOC ? 'Google Doc' : 'Google Sheet'}">
+                                    Type
+                                </span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label" th:text="#{report.status}">Status</div>
+                            <div class="info-value">
+                                <span class="badge" 
+                                      th:classappend="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE ? 'bg-success' : 'bg-secondary'}"
+                                      th:text="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE ? 'Active' : 'Archived'}">
+                                    Status
+                                </span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label" th:text="#{report.created.by}">Created By</div>
+                            <div class="info-value" th:text="${report.createdBy != null ? report.createdBy.username : 'N/A'}">User</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label" th:text="#{report.created.at}">Created At</div>
+                            <div class="info-value" th:text="${report.createdAt != null ? #temporals.format(report.createdAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">Date</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label" th:text="#{report.updated.at}">Updated At</div>
+                            <div class="info-value" th:text="${report.updatedAt != null ? #temporals.format(report.updatedAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">Date</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label" th:text="#{report.google.file.id}">Google File ID</div>
+                            <div class="info-value" th:text="${report.googleFileId != null ? report.googleFileId : 'N/A'}">ID</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions Card -->
+                <div class="card detail-card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-gear me-2"></i>
+                            <span th:text="#{report.actions}">Actions</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-outline-primary" onclick="shareReport()" 
+                                    th:if="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE}">
+                                <i class="bi bi-share me-2"></i>
+                                <span th:text="#{report.share}">Share</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-warning" onclick="archiveReport()" 
+                                    th:if="${report.status == T(com.example.library.entity.Report.ReportStatus).ACTIVE}">
+                                <i class="bi bi-archive me-2"></i>
+                                <span th:text="#{report.archive}">Archive</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-success" onclick="restoreReport()" 
+                                    th:if="${report.status == T(com.example.library.entity.Report.ReportStatus).ARCHIVED}">
+                                <i class="bi bi-arrow-counterclockwise me-2"></i>
+                                <span th:text="#{report.restore}">Restore</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" onclick="deleteReport()" 
+                                    th:if="${#authorization.expression('hasAuthority(''MANAGE_REPORTS'')')}">
+                                <i class="bi bi-trash me-2"></i>
+                                <span th:text="#{action.delete}">Delete</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Report Content -->
+            <div class="col-md-8">
+                <div class="card detail-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-file-earmark-text me-2" 
+                               th:classappend="${report.type == T(com.example.library.entity.Report.ReportType).SHEET ? 'bi-table text-success' : 'text-primary'}"></i>
+                            <span th:text="${report.type == T(com.example.library.entity.Report.ReportType).DOC} ? ${report.description} : ${report.reportData}">Content</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Document Content -->
+                        <div class="doc-content" th:if="${report.type == T(com.example.library.entity.Report.ReportType).DOC}">
+                            <div th:utext="${docContent}">
+                                <p>Document content will appear here after loading from Google Docs.</p>
+                            </div>
+                        </div>
+
+                        <!-- Spreadsheet Data -->
+                        <div class="table-responsive" th:if="${report.type == T(com.example.library.entity.Report.ReportType).SHEET}">
+                            <table class="sheet-table" th:if="${sheetData != null and not sheetData.empty}">
+                                <tbody>
+                                    <tr th:each="row, rowStat : ${sheetData}">
+                                        <td th:each="cell : ${row}" th:text="${cell}">Cell</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="text-center py-5 text-muted" th:if="${sheetData == null or sheetData.empty}">
+                                <i class="bi bi-table display-4 d-block mb-2 opacity-50"></i>
+                                <p th:text="#{report.sheet.no.data}">No data available</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Share Modal (reuse from report-management.html) -->
+        <div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" th:text="#{report.share}">Share Report</h5>
+                        <button type="button" class="btns-dismiss="-close" data-bmodal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="shareReportId" th:value="${report.id}">
+                        <div class="mb-3">
+                            <label for="shareEmails" class="form-label" th:text="#{report.share.emails}">Email Addresses</label>
+                            <textarea class="form-control" id="shareEmails" rows="3" 
+                                      placeholder="Enter email addresses, one per line"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="shareRole" class="form-label" th:text="#{report.share.role}">Permission</label>
+                            <select class="form-select" id="shareRole">
+                                <option value="reader" th:text="#{report.share.role.reader}">Reader</option>
+                                <option value="commenter" th:text="#{report.share.role.commenter}">Commenter</option>
+                                <option value="writer" th:text="#{report.share.role.writer}">Writer</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" th:text="#{action.cancel}">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="confirmShare()" th:text="#{report.share}">Share</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- JavaScript -->
+        <script th:inline="javascript">
+            function shareReport() {
+                var modal = new bootstrap.Modal(document.getElementById('shareModal'));
+                modal.show();
+            }
+
+            function confirmShare() {
+                var id = document.getElementById('shareReportId').value;
+                var emails = document.getElementById('shareEmails').value;
+                var role = document.getElementById('shareRole').value;
+
+                if (!emails.trim()) {
+                    alert('Please enter at least one email address');
+                    return;
+                }
+
+                var emailList = emails.split('\n').map(e => e.trim()).filter(e => e);
+
+                fetch('/admin/report-management/share/' + id, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]')?.value
+                    },
+                    body: JSON.stringify({
+                        emails: emailList,
+                        role: role
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        var modal = bootstrap.Modal.getInstance(document.getElementById('shareModal'));
+                        modal.hide();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    alert('Error sharing report: ' + error);
+                });
+            }
+
+            function archiveReport() {
+                if (confirm('Are you sure you want to archive this report?')) {
+                    submitForm('/admin/report-management/archive/' + /*[[${report.id}]]*/ '');
+                }
+            }
+
+            function restoreReport() {
+                if (confirm('Are you sure you want to restore this report?')) {
+                    submitForm('/admin/report-management/restore/' + /*[[${report.id}]]*/ '');
+                }
+            }
+
+            function deleteReport() {
+                if (confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
+                    submitForm('/admin/report-management/delete/' + /*[[${report.id}]]*/ '');
+                }
+            }
+
+            function submitForm(url) {
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = url;
+                
+                var csrfInput = document.querySelector('input[name="_csrf"]');
+                if (csrfInput) {
+                    var csrf = document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = '_csrf';
+                    csrf.value = csrfInput.value;
+                    form.appendChild(csrf);
+                }
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        </script>
+    </div>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!-- Common Search & Filter Component -->
+<!-- Usage:
+     Basic: th:replace="common/search :: search"
+     With filters: th:replace="common/search :: search(null, true, true, true, true, true)"
+     Parameters: searchPlaceholder, showStatus, showPriority, showSort, showOrder, showSubmit
+-->
+<div th:fragment="search(searchPlaceholder, showStatus, showPriority, showSort, showOrder, showSubmit)"
+     class="mt-4 mb-4 search-filter-container"
+     th:with="placeholderText=${searchPlaceholder} ?: #{common.search.placeholder}">
+    <form th:action="${#httpServletRequest.requestURI}" method="get" class="row g-3 align-items-center" id="searchForm">
+        <!-- Search Input -->
+        <div class="col-md">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="searchInput" th:name="search"
+                       th:placeholder="${placeholderText}" th:value="${search}">
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch"
+                        onclick="clearSearchField()" th:title="#{common.clear}">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-md-auto" th:if="${showStatus}">
+            <select class="form-select" th:name="status" id="statusFilter" onchange="submitForm()">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <option value="ACTIVE" th:text="#{common.status.active}" th:selected="${status == 'ACTIVE'}">Active</option>
+                <option value="INACTIVE" th:text="#{common.status.inactive}" th:selected="${status == 'INACTIVE'}">Inactive</option>
+                <option value="BORROWED" th:text="#{borrows.status.borrowed}" th:selected="${status == 'BORROWED'}">Borrowed</option>
+                <option value="RETURNED" th:text="#{borrows.status.returned}" th:selected="${status == 'RETURNED'}">Returned</option>
+                <option value="OVERDUE" th:text="#{borrows.status.overdue}" th:selected="${status == 'OVERDUE'}">Overdue</option>
+                <option value="OPEN" th:text="#{tickets.open}" th:selected="${status == 'OPEN'}">Open</option>
+                <option value="PENDING" th:text="#{tickets.pending}" th:selected="${status == 'PENDING'}">Pending</option>
+                <option value="RESOLVED" th:text="#{tickets.resolved}" th:selected="${status == 'RESOLVED'}">Resolved</option>
+                <option value="CLOSED" th:text="#{tickets.closed}" th:selected="${status == 'CLOSED'}">Closed</option>
+            </select>
+        </div>
+
+        <!-- Priority Filter -->
+        <div class="col-md-auto" th:if="${showPriority}">
+            <select class="form-select" th:name="priority" id="priorityFilter" onchange="submitForm()">
+                <option value="" th:text="#{tickets.all.priority}">All Priority</option>
+                <option value="HIGH" th:text="#{tickets.priority.high}" th:selected="${priority == 'HIGH'}">High</option>
+                <option value="MEDIUM" th:text="#{tickets.priority.medium}" th:selected="${priority == 'MEDIUM'}">Medium</option>
+                <option value="LOW" th:text="#{tickets.priority.low}" th:selected="${priority == 'LOW'}">Low</option>
+            </select>
+        </div>
+
+        <!-- Sort By -->
+        <div class="col-md-auto" th:if="${showSort}">
+            <select class="form-select" th:name="sort" id="sortFilter" onchange="submitForm()">
+                <option value="" th:text="#{common.sort.by}">Sort By</option>
+                <option value="title" th:text="#{common.sort.title}" th:selected="${sort == 'title'}">Title</option>
+                <option value="name" th:text="#{common.sort.name}" th:selected="${sort == 'name'}">Name</option>
+                <option value="date" th:text="#{common.sort.date}" th:selected="${sort == 'date'}">Date</option>
+                <option value="createdAt" th:text="#{common.sort.createdAt}" th:selected="${sort == 'createdAt'}">Created</option>
+            </select>
+        </div>
+
+        <!-- Order Direction -->
+        <div class="col-md-auto" th:if="${showOrder}">
+            <select class="form-select" th:name="order" id="orderFilter" onchange="submitForm()">
+                <option value="desc" th:selected="${order == 'desc' or order == null}" th:text="#{common.order.desc}">Newest</option>
+                <option value="asc" th:selected="${order == 'asc'}" th:text="#{common.order.asc}">Oldest</option>
+            </select>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="col-md-auto" th:if="${showSubmit}">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search me-1"></i>
+                <span th:text="#{common.search}">Search</span>
+            </button>
+        </div>
+
+        <!-- Clear All Button -->
+        <div class="col-md-auto">
+            <a class="btn btn-outline-secondary" th:href="${#httpServletRequest.requestURI}">
+                <i class="bi bi-x-lg me-1"></i>
+                <span th:text="#{common.clear}">Clear</span>
+            </a>
+        </div>
+
+        <!-- Results Count -->
+        <div class="col-md-auto text-end" th:if="${totalCount != null}">
+            <span class="text-muted" th:text="${totalCount + ' '} + #{message.results}"></span>
+        </div>
+    </form>
+    
+    <script th:inline="javascript">
+        function submitForm() {
+            document.getElementById('searchForm').submit();
+        }
+        
+        function clearSearchField() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchForm').submit();
+        }
+    </script>
+</div>
+
+<!-- Simple Search Only - for basic pages -->
+<div th:fragment="search-simple(searchPlaceholder)" class="mb-4"
+     th:with="placeholderText=${searchPlaceholder} ?: #{common.search.placeholder}">
+    <form th:action="${#httpServletRequest.requestURI}" method="get" class="row g-3 align-items-center">
+        <div class="col-md">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="searchInput" th:name="search"
+                       th:placeholder="${placeholderText}" th:value="${search}">
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch"
+                        onclick="window.location.href=window.location.pathname" th:title="#{common.clear}">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search me-1"></i>
+                <span th:text="#{common.search}">Search</span>
+            </button>
+        </div>
+        <div class="col-md text-end" th:if="${totalCount != null}">
+            <span class="text-muted" th:text="${totalCount + ' ' + #{message.results}}"></span>
+        </div>
+    </form>
+</div>
+
+<!-- Filter Only - for pages with just filters, no search -->
+<div th:fragment="filter-only(showStatus, showSort, showOrder, showSubmit)" class="mb-4">
+    <form th:action="${#httpServletRequest.requestURI}" method="get" class="row g-3 align-items-center" id="filterForm">
+        <!-- Status Filter -->
+        <div class="col-md-auto" th:if="${showStatus}">
+            <select class="form-select" th:name="status" id="statusFilter" onchange="submitFilterForm()">
+                <option value="" th:text="#{common.status.all}">All Status</option>
+                <option value="ACTIVE" th:text="#{common.status.active}" th:selected="${status == 'ACTIVE'}">Active</option>
+                <option value="INACTIVE" th:text="#{common.status.inactive}" th:selected="${status == 'INACTIVE'}">Inactive</option>
+                <option value="BORROWED" th:text="#{borrows.status.borrowed}" th:selected="${status == 'BORROWED'}">Borrowed</option>
+                <option value="RETURNED" th:text="#{borrows.status.returned}" th:selected="${status == 'RETURNED'}">Returned</option>
+                <option value="OVERDUE" th:text="#{borrows.status.overdue}" th:selected="${status == 'OVERDUE'}">Overdue</option>
+            </select>
+        </div>
+
+        <!-- Sort By -->
+        <div class="col-md-auto" th:if="${showSort}">
+            <select class="form-select" th:name="sort" id="sortFilter" onchange="submitFilterForm()">
+                <option value="" th:text="#{common.sort.by}">Sort By</option>
+                <option value="title" th:text="#{common.sort.title}" th:selected="${sort == 'title'}">Title</option>
+                <option value="name" th:text="#{common.sort.name}" th:selected="${sort == 'name'}">Name</option>
+                <option value="date" th:text="#{common.sort.date}" th:selected="${sort == 'date'}">Date</option>
+                <option value="createdAt" th:text="#{common.sort.createdAt}" th:selected="${sort == 'createdAt'}">Created</option>
+            </select>
+        </div>
+
+        <!-- Order Direction -->
+        <div class="col-md-auto" th:if="${showOrder}">
+            <select class="form-select" th:name="order" id="orderFilter" onchange="submitFilterForm()">
+                <option value="desc" th:selected="${order == 'desc' or order == null}" th:text="#{common.order.desc}">Newest</option>
+                <option value="asc" th:selected="${order == 'asc'}" th:text="#{common.order.asc}">Oldest</option>
+            </select>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="col-md-auto" th:if="${showSubmit}">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-funnel me-1"></i>
+                <span th:text="#{common.filter}">Filter</span>
+            </button>
+        </div>
+
+        <!-- Clear Button -->
+        <div class="col-md-auto">
+            <a class="btn btn-outline-secondary" th:href="${#httpServletRequest.requestURI}">
+                <i class="bi bi-x-lg me-1"></i>
+                <span th:text="#{common.clear}">Clear</span>
+            </a>
+        </div>
+
+        <!-- Results Count -->
+        <div class="col-md text-end" th:if="${totalCount != null}">
+            <span class="text-muted" th:text="${totalCount + ' '} + #{message.results}"></span>
+        </div>
+    </form>
+    
+    <script th:inline="javascript">
+        function submitFilterForm() {
+            document.getElementById('filterForm').submit();
+        }
+    </script>
+</div>

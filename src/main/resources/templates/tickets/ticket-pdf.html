@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="'Receipt #' + ${ticketId}">Receipt</title>
+    <style>
+        @page {
+            size: A5;
+            margin: 0;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 11pt;
+            margin: 0;
+            padding: 20px;
+            background: white;
+        }
+        .receipt {
+            max-width: 100%;
+            border: 2px dashed #333;
+            padding: 15px;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 18pt;
+            text-transform: uppercase;
+            font-family: Helvetica, Arial, sans-serif;
+            font-weight: bold;
+        }
+        .header .subtitle {
+            font-size: 10pt;
+            color: #666;
+        }
+        .ticket-id {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            margin: 10px 0;
+            padding: 5px;
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+        }
+        .section {
+            margin-bottom: 12px;
+        }
+        .section-title {
+            font-weight: bold;
+            font-size: 10pt;
+            text-transform: uppercase;
+            border-bottom: 1px solid #333;
+            padding-bottom: 3px;
+            margin-bottom: 5px;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin: 3px 0;
+        }
+        .label {
+            color: #666;
+            min-width: 80px;
+        }
+        .value {
+            font-weight: 500;
+            text-align: right;
+        }
+        .divider {
+            border-top: 1px dashed #999;
+            margin: 10px 0;
+        }
+        .total-section {
+            background: #f9f9f9;
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+        }
+        .total-row.final {
+            font-size: 14pt;
+            font-weight: bold;
+            border-top: 2px solid #333;
+            padding-top: 5px;
+            margin-top: 5px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            font-size: 9pt;
+            color: #666;
+        }
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .signature-box {
+            width: 45%;
+        }
+        .signature-line {
+            border-top: 1px solid #333;
+            margin-top: 30px;
+            padding-top: 5px;
+            font-size: 9pt;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        <!-- Header -->
+        <div class="header">
+            <h1>Payment Receipt</h1>
+            <div class="subtitle">Library</div>
+            <div th:text="${ticket.createdAt != null} ? ${#temporals.format(ticket.createdAt, 'yyyy-MM-dd HH:mm')} : '-'">2025-01-30</div>
+        </div>
+        
+        <!-- Ticket ID -->
+        <div class="ticket-id" th:text="${ticketId}">TKT-00001</div>
+        
+        <!-- Reader Information -->
+        <div class="section">
+            <div class="section-title">Reader Information</div>
+            <div class="row">
+                <span class="label">Name:</span>
+                <span class="value" th:text="${ticket.readerName ?: '-'}">John Doe</span>
+            </div>
+            <div class="row">
+                <span class="label">Member ID:</span>
+                <span class="value" th:text="${ticket.readerUserCode ?: '-'}">LIB-001</span>
+            </div>
+            <div class="row">
+                <span class="label">Email:</span>
+                <span class="value" th:text="${ticket.readerEmail ?: '-'}">email@example.com</span>
+            </div>
+            <div class="row">
+                <span class="label">Phone:</span>
+                <span class="value" th:text="${ticket.readerPhone ?: '-'}">0123456789</span>
+            </div>
+        </div>
+        
+        <!-- Book Information -->
+        <div class="section">
+            <div class="section-title">Book Information</div>
+            <div class="row">
+                <span class="label">Title:</span>
+                <span class="value" th:text="${ticket.bookTitle ?: '-'}">Book Title</span>
+            </div>
+            <div class="row">
+                <span class="label">Author:</span>
+                <span class="value" th:text="${ticket.bookAuthor ?: '-'}">Author</span>
+            </div>
+            <div class="row">
+                <span class="label">Book ID:</span>
+                <span class="value" th:text="${ticket.bookCode ?: '-'}">BKN-001</span>
+            </div>
+            <div class="row">
+                <span class="label">ISBN:</span>
+                <span class="value" th:text="${ticket.bookIsbn ?: '-'}">978-0000000000</span>
+            </div>
+        </div>
+        
+        <!-- Borrow/Return Dates -->
+        <div class="section">
+            <div class="section-title">Borrow/Return Information</div>
+            <div class="row">
+                <span class="label">Borrow Date:</span>
+                <span class="value" th:text="${borrowDateFormatted}">2025-01-15</span>
+            </div>
+            <div class="row">
+                <span class="label">Due Date:</span>
+                <span class="value" th:text="${dueDateFormatted}">2025-01-29</span>
+            </div>
+            <div class="row">
+                <span class="label">Return Date:</span>
+                <span class="value" th:text="${returnDateFormatted}">2025-01-28</span>
+            </div>
+        </div>
+        
+        <div class="divider"></div>
+        
+        <!-- Fee Breakdown -->
+        <div class="total-section">
+            <div class="section-title">Fee Details</div>
+            <div class="total-row">
+                <span>Rental Fee:</span>
+                <span th:text="${rentalFeeFormatted}">100.000 VND</span>
+            </div>
+            <div class="total-row">
+                <span>Late Fee:</span>
+                <span th:text="${lateFeeFormatted}">0 VND</span>
+            </div>
+            <div class="total-row">
+                <span>Other Fees:</span>
+                <span th:text="${otherFeeFormatted}">0 VND</span>
+            </div>
+            <div class="total-row final">
+                <span>Total Amount:</span>
+                <span th:text="${totalPriceFormatted}">100.000 VND</span>
+            </div>
+        </div>
+        
+        <!-- Staff Information -->
+        <div class="section" style="margin-top: 10px;">
+            <div class="row">
+                <span class="label">Staff:</span>
+                <span class="value" th:text="${ticket.userName ?: '-'}">Admin User</span>
+            </div>
+            <div class="row">
+                <span class="label">Status:</span>
+                <span class="value" th:text="${ticket.status != null} ? (${ticket.status == 'RESOLVED'} ? 'Resolved' : (${ticket.status == 'PENDING'} ? 'Pending' : 'Open')) : 'Open'">Resolved</span>
+            </div>
+        </div>
+        
+        <!-- Notes -->
+        <div class="section" th:if="${ticket.notes != null and !ticket.notes.isEmpty()}">
+            <div class="section-title">Notes</div>
+            <div th:text="${ticket.notes}">Notes</div>
+        </div>
+        
+        <!-- Signature Section -->
+        <div class="signature-section">
+            <div class="signature-box">
+                <div>Staff</div>
+                <div class="signature-line" th:text="${ticket.userName ?: '-'}">Signature</div>
+            </div>
+            <div class="signature-box">
+                <div>Reader</div>
+                <div class="signature-line" th:text="${ticket.readerName ?: '-'}">Signature</div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <div>Thank you!</div>
+            <div>Contact: library@example.com | Phone: (028) 1234 5678</div>
+        </div>
+    </div>
+</body>
+</html>

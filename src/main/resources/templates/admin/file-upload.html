@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Upload File</title>
+    <link rel="stylesheet" th:href="@{/css/global.css}">
+    <link rel="stylesheet" th:href="@{/css/books.css}">
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script>
+    // ============================================
+    // Folder Management Functions
+    // ============================================
+    
+    // Refresh folders via AJAX without page reload
+    function refreshFolders(eventOrNull) {
+        const select = document.getElementById('cloudinaryFolder');
+        if (!select) {
+            console.error('Cloudinary folder select not found');
+            return;
+        }
+        
+        // Find the refresh button if event is provided
+        const refreshBtn = eventOrNull?.currentTarget ? document.querySelector('[onclick="refreshFolders(event)"]') : null;
+        
+        if (refreshBtn) {
+            const originalContent = refreshBtn.innerHTML;
+            refreshBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            refreshBtn.disabled = true;
+            
+            fetch('/admin/files/folders')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.folders) {
+                        const currentValue = select.value;
+                        
+                        const defaultOption = select.querySelector('option[value="library-files"]');
+                        const customOption = select.querySelector('option[value="custom"]');
+                        
+                        select.innerHTML = '';
+                        
+                        if (defaultOption) {
+                            select.appendChild(defaultOption);
+                        } else {
+                            const opt = document.createElement('option');
+                            opt.value = 'library-files';
+                            opt.textContent = 'library-files (Default)';
+                            select.appendChild(opt);
+                        }
+                        
+                        data.folders.forEach(folder => {
+                            if (folder !== 'library-files') {
+                                const opt = document.createElement('option');
+                                opt.value = folder;
+                                opt.textContent = folder;
+                                select.appendChild(opt);
+                            }
+                        });
+                        
+                        if (customOption) {
+                            select.appendChild(customOption);
+                        } else {
+                            const opt = document.createElement('option');
+                            opt.value = 'custom';
+                            opt.textContent = 'Custom Folder...';
+                            select.appendChild(opt);
+                        }
+                        
+                        const allOptions = select.querySelectorAll('option');
+                        let found = false;
+                        allOptions.forEach(opt => {
+                            if (opt.value === currentValue) {
+                                opt.selected = true;
+                                found = true;
+                            }
+                        });
+                        
+                        if (!found && currentValue === 'custom') {
+                            customOption.selected = true;
+                            document.getElementById('customFolderDiv').style.display = 'block';
+                        }
+                        
+                        // Update delete button visibility
+                        updateDeleteButtonVisibility();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error refreshing folders:', error);
+                })
+                .finally(() => {
+                    refreshBtn.innerHTML = originalContent;
+                    refreshBtn.disabled = false;
+                });
+        } else {
+            fetch('/admin/files/folders')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.folders) {
+                        const currentValue = select.value;
+                        
+                        const defaultOption = select.querySelector('option[value="library-files"]');
+                        const customOption = select.querySelector('option[value="custom"]');
+                        
+                        select.innerHTML = '';
+                        
+                        if (defaultOption) {
+                            select.appendChild(defaultOption);
+                        } else {
+                            const opt = document.createElement('option');
+                            opt.value = 'library-files';
+                            opt.textContent = 'library-files (Default)';
+                            select.appendChild(opt);
+                        }
+                        
+                        data.folders.forEach(folder => {
+                            if (folder !== 'library-files') {
+                                const opt = document.createElement('option');
+                                opt.value = folder;
+                                opt.textContent = folder;
+                                select.appendChild(opt);
+                            }
+                        });
+                        
+                        if (customOption) {
+                            select.appendChild(customOption);
+                        } else {
+                            const opt = document.createElement('option');
+                            opt.value = 'custom';
+                            opt.textContent = 'Custom Folder...';
+                            select.appendChild(opt);
+                        }
+                        
+                        const allOptions = select.querySelectorAll('option');
+                        let found = false;
+                        allOptions.forEach(opt => {
+                            if (opt.value === currentValue) {
+                                opt.selected = true;
+                                found = true;
+                            }
+                        });
+                        
+                        if (!found && currentValue === 'custom') {
+                            customOption.selected = true;
+                            document.getElementById('customFolderDiv').style.display = 'block';
+                        }
+                        
+                        // Update delete button visibility
+                        updateDeleteButtonVisibility();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error refreshing folders:', error);
+                });
+        }
+    }
+    
+    // Create folder via AJAX without page reload
+    function createFolder(evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        
+        const folderName = document.getElementById('newFolderName').value.trim();
+        if (!folderName) {
+            showWarning('Please enter a folder name');
+            return;
+        }
+        
+        const submitBtn = evt.target;
+        const originalContent = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Creating...';
+        submitBtn.disabled = true;
+        
+        const csrfToken = document.getElementById('csrfToken')?.value || 
+                          document.querySelector('input[name="_csrf"]')?.value || '';
+        
+        const formData = new FormData();
+        formData.append('folderName', folderName);
+        if (csrfToken) {
+            formData.append('_csrf', csrfToken);
+        }
+        
+        fetch('/admin/files/create-folder', {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData
+        })
+        .then(response => {
+            if (response.ok) {
+                refreshFolders();
+                document.getElementById('newFolderName').value = '';
+                const modal = bootstrap.Modal.getInstance(document.getElementById('newCloudinaryFolderModal'));
+                if (modal) modal.hide();
+            } else {
+                throw new Error('Failed to create folder');
+            }
+        })
+        .catch(error => {
+            console.error('Error creating folder:', error);
+            showError('Failed to create folder: ' + error.message);
+        })
+        .finally(() => {
+            submitBtn.innerHTML = originalContent;
+            submitBtn.disabled = false;
+        });
+    }
+    
+    // Handle folder selection
+    function handleFolderSelect(select) {
+        const value = select.value;
+        const customFolderDiv = document.getElementById('customFolderDiv');
+        
+        if (value === 'custom') {
+            customFolderDiv.style.display = 'block';
+        } else {
+            customFolderDiv.style.display = 'none';
+        }
+        
+        // Update delete button visibility
+        updateDeleteButtonVisibility();
+    }
+    
+    // Update delete button visibility based on selected folder
+    function updateDeleteButtonVisibility() {
+        const select = document.getElementById('cloudinaryFolder');
+        const deleteBtn = document.getElementById('folderDeleteBtn');
+        const value = select.value;
+        
+        if (deleteBtn) {
+            // Show delete button only for user-created folders (not default or custom)
+            if (value && value !== 'library-files' && value !== 'custom') {
+                deleteBtn.style.display = 'inline-block';
+            } else {
+                deleteBtn.style.display = 'none';
+            }
+        }
+    }
+    
+    // Delete selected folder
+    let folderToDelete = null;
+    
+    function deleteSelectedFolder() {
+        const select = document.getElementById('cloudinaryFolder');
+        const folderPath = select.value;
+        
+        if (!folderPath || folderPath === 'library-files' || folderPath === 'custom') {
+            if (folderPath === 'library-files') {
+                showWarning('Cannot delete the default folder "library-files"');
+            } else {
+                showWarning('Please select a folder to delete first');
+            }
+            return;
+        }
+        
+        // Show custom confirmation modal
+        folderToDelete = folderPath;
+        document.getElementById('folderNameToDelete').textContent = folderPath;
+        const modal = new bootstrap.Modal(document.getElementById('deleteFolderModal'));
+        modal.show();
+    }
+    
+    // Delete folder via AJAX
+    function deleteFolder(folderPath) {
+        if (!folderPath || folderPath === 'library-files') {
+            showWarning('Cannot delete this folder');
+            return;
+        }
+        
+        const csrfToken = document.getElementById('csrfTokenDelete')?.value || 
+                          document.getElementById('csrfToken')?.value ||
+                          document.querySelector('input[name="_csrf"]')?.value || '';
+        
+        const formData = new FormData();
+        formData.append('folderPath', folderPath);
+        if (csrfToken) {
+            formData.append('_csrf', csrfToken);
+        }
+        
+        fetch('/admin/files/delete-folder', {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData
+        })
+        .then(response => {
+            if (response.ok) {
+                showSuccess('Folder deleted successfully');
+                refreshFolders();
+                loadCloudinaryFolders();
+                document.getElementById('cloudinaryFolder').value = 'library-files';
+            } else {
+                return response.json().then(data => {
+                    throw new Error(data.error || 'Failed to delete folder');
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting folder:', error);
+            showError('Failed to delete folder: ' + error.message);
+        });
+    }
+    
+    // Load and display Cloudinary folders
+    function loadCloudinaryFolders() {
+        const container = document.getElementById('cloudinaryFoldersList');
+        if (!container) return;
+        
+        container.innerHTML = '<div class="col-12 text-center text-muted"><i class="bi bi-hourglass-split"></i> Loading folders...</div>';
+        
+        fetch('/admin/files/folders')
+            .then(response => response.json())
+            .then(data => {
+                if (data.folders && data.folders.length > 0) {
+                    let html = '';
+                    data.folders.forEach(folder => {
+                        if (folder !== 'library-files') {
+                            html += `
+                                <div class="col-md-4 col-lg-3">
+                                    <div class="d-flex justify-content-between align-items-center p-2 border rounded bg-light">
+                                        <span class="folder-name text-truncate" title="${folder}" style="max-width: 150px;">${folder}</span>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                onclick="deleteFolderFromList('${folder}')" 
+                                                title="Delete folder">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    });
+                    
+                    if (!html) {
+                        html = '<div class="col-12 text-center text-muted"><i class="bi bi-folder-x"></i> No user folders found</div>';
+                    }
+                    
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="col-12 text-center text-muted"><i class="bi bi-folder-x"></i> No folders found</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading folders:', error);
+                container.innerHTML = '<div class="col-12 text-center text-danger"><i class="bi bi-exclamation-triangle"></i> Error loading folders</div>';
+            });
+    }
+    
+    // Delete folder from the list view
+    function deleteFolderFromList(folderPath) {
+        if (!folderPath) return;
+        
+        // Show custom confirmation modal
+        folderToDelete = folderPath;
+        document.getElementById('folderNameToDelete').textContent = folderPath;
+        const modal = new bootstrap.Modal(document.getElementById('deleteFolderModal'));
+        modal.show();
+    }
+    
+    // Handle confirm delete button click
+    document.addEventListener('DOMContentLoaded', function() {
+        const confirmDeleteBtn = document.getElementById('confirmDeleteFolderBtn');
+        if (confirmDeleteBtn) {
+            confirmDeleteBtn.addEventListener('click', function() {
+                if (folderToDelete) {
+                    deleteFolder(folderToDelete);
+                    folderToDelete = null;
+                }
+                const modal = bootstrap.Modal.getInstance(document.getElementById('deleteFolderModal'));
+                if (modal) modal.hide();
+            });
+        }
+    });
+    
+    // Prepare form before submission - disable inactive file input
+    function prepareUploadForm() {
+        const uploadLocal = document.getElementById('uploadLocal');
+        const localFileInput = document.getElementById('file');
+        const cloudinaryFileInput = document.getElementById('cloudinaryFile');
+        const hiddenInput = document.getElementById('uploadMethodHidden');
+        
+        // Sync hidden input with radio button selection
+        if (hiddenInput) {
+            hiddenInput.value = uploadLocal && uploadLocal.checked ? 'local' : 'cloudinary';
+        }
+        
+        if (uploadLocal && uploadLocal.checked) {
+            // Local upload selected - disable Cloudinary file input
+            if (cloudinaryFileInput) cloudinaryFileInput.disabled = true;
+        } else {
+            // Cloudinary upload selected - disable local file input
+            if (localFileInput) localFileInput.disabled = true;
+        }
+        return true;
+    }
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Show error alert if present (e.g., file size exceeded)
+        /*[[${error != null ? "showError('" + error + "');" : ""}]]*/
+        
+        updateDeleteButtonVisibility();
+        
+        // Add form submit handler to disable inactive file input
+        const form = document.querySelector('form[onsubmit="prepareUploadForm()"]');
+        if (form) {
+            form.addEventListener('submit', prepareUploadForm);
+        }
+        
+        // Sync hidden input when radio buttons change
+        const uploadLocal = document.getElementById('uploadLocal');
+        const uploadCloudinary = document.getElementById('uploadCloudinary');
+        const hiddenInput = document.getElementById('uploadMethodHidden');
+        
+        function syncHiddenInput() {
+            if (hiddenInput) {
+                hiddenInput.value = uploadLocal && uploadLocal.checked ? 'local' : 'cloudinary';
+            }
+        }
+        
+        if (uploadLocal) uploadLocal.addEventListener('change', syncHiddenInput);
+        if (uploadCloudinary) uploadCloudinary.addEventListener('change', syncHiddenInput);
+        
+        // Initial sync
+        syncHiddenInput();
+        
+        // Listen for tab changes to load folders when Cloudinary tab is selected
+        const cloudinaryRadio = document.getElementById('uploadCloudinary');
+        if (cloudinaryRadio) {
+            cloudinaryRadio.addEventListener('change', function() {
+                if (this.checked) {
+                    loadCloudinaryFolders();
+                }
+            });
+            // Load folders if Cloudinary tab is already selected
+            if (cloudinaryRadio.checked) {
+                loadCloudinaryFolders();
+            }
+        }
+        
+        // Hide Manage Folders section when Local Storage tab is selected
+        const manageFoldersCard = document.querySelector('.cloudinary-folders-card');
+        
+        function updateManageFoldersVisibility() {
+            if (manageFoldersCard) {
+                if (uploadCloudinary && uploadCloudinary.checked) {
+                    manageFoldersCard.style.display = 'block';
+                    loadCloudinaryFolders();
+                } else if (uploadLocal && uploadLocal.checked) {
+                    manageFoldersCard.style.display = 'none';
+                }
+            }
+        }
+        
+        if (uploadLocal) {
+            uploadLocal.addEventListener('change', updateManageFoldersVisibility);
+        }
+        if (uploadCloudinary) {
+            uploadCloudinary.addEventListener('change', updateManageFoldersVisibility);
+        }
+        
+        // Initial state
+        updateManageFoldersVisibility();
+    });
+    </script>
+    <style>
+        /* Spinner loading state for refresh button */
+        .btn.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        
+        /* Custom folder dropdown with delete icons */
+        .folder-select-wrapper {
+            position: relative;
+        }
+        
+        .folder-select-wrapper select {
+            padding-right: 50px;
+        }
+        
+        .folder-select-wrapper .folder-actions {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 4px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .folder-delete-btn {
+            pointer-events: auto;
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            padding: 2px 6px;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1;
+            opacity: 0.5;
+            transition: all 0.2s;
+        }
+        
+        .folder-delete-btn:hover {
+            opacity: 1;
+            background: #fee;
+            border-radius: 4px;
+        }
+        
+        .upload-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .upload-tab {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            border-bottom: none;
+            background: #f8f9fa;
+            color: #6c757d;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            margin-bottom: -2px;
+            position: relative;
+        }
+        
+        .upload-tab:hover {
+            background: #e9ecef;
+        }
+        
+        .cloudinary-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            background: #3448c5;
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+        
+        /* Hide radio buttons */
+        input[name="uploadMethod"] {
+            display: none;
+        }
+        
+        /* Tab switching using CSS */
+        #uploadLocal:checked ~ .upload-tabs label[for="uploadLocal"],
+        #uploadCloudinary:checked ~ .upload-tabs label[for="uploadCloudinary"] {
+            background: #fff;
+            color: #0d6efd;
+            border-color: #dee2e6;
+            border-bottom-color: #fff;
+        }
+        
+        #uploadLocal:checked ~ .form-content #localSection,
+        #uploadCloudinary:checked ~ .form-content #cloudinarySection {
+            display: block;
+        }
+        
+        #uploadLocal:checked ~ .form-content #cloudinarySection,
+        #uploadCloudinary:checked ~ .form-content #localSection {
+            display: none;
+        }
+        
+        #cloudinarySection, #localSection {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1 class="h3 mb-0">Upload File</h1>
+                    <a th:href="@{/admin/files}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Files
+                    </a>
+                </div>
+
+                <!-- Success/Error Messages (Using global notifications) -->
+                <!-- Messages are now handled by common/notifications fragment -->
+
+                <!-- Upload Modals -->
+                <div th:replace="admin/fragments/upload-modals :: upload-modals"></div>
+
+                <!-- Upload Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">File Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Radio buttons for tab switching -->
+                        <input type="radio" name="uploadMethod" id="uploadLocal" value="local" checked>
+                        <input type="radio" name="uploadMethod" id="uploadCloudinary" value="cloudinary">
+                        
+                        <!-- Tab labels -->
+                        <div class="upload-tabs">
+                            <label for="uploadLocal" class="upload-tab">
+                                <i class="fas fa-hdd"></i> Local Storage
+                            </label>
+                            <label for="uploadCloudinary" class="upload-tab">
+                                <i class="fas fa-cloud-upload-alt"></i> Cloudinary <span class="cloudinary-badge">Cloud</span>
+                            </label>
+                        </div>
+
+                        <form th:action="@{/admin/files/upload}" method="post" enctype="multipart/form-data" class="form-content" onsubmit="prepareUploadForm()">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                            <input type="hidden" name="uploadMethod" id="uploadMethodHidden" value="local">
+                            <div class="row g-3">
+                                <!-- Local File Upload Section -->
+                                <div id="localSection">
+                                    <div class="col-md-6">
+                                        <label for="file" class="form-label">Files <span class="text-danger">*</span></label>
+                                        <input type="file" class="form-control" id="file" name="files" multiple>
+                                        <div class="form-text">Save files to local server storage (select multiple files)</div>
+                                    </div>
+                                </div>
+
+                                <!-- Cloudinary Section -->
+                                <div id="cloudinarySection">
+                                    <div class="col-md-6">
+                                        <label for="cloudinaryFile" class="form-label">Files <span class="text-danger">*</span></label>
+                                        <input type="file" class="form-control" id="cloudinaryFile" name="files" multiple>
+                                        <div class="form-text">Select multiple files to upload to Cloudinary</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label d-flex align-items-center">
+                                            Cloudinary Folder
+                                            <button type="button" class="btn btn-sm btn-outline-success ms-2" data-bs-toggle="modal" data-bs-target="#newCloudinaryFolderModal" title="Create new folder">
+                                                <i class="bi bi-folder-plus"></i> New
+                                            </button>
+                                            <a href="#" class="btn btn-sm btn-outline-secondary ms-1" title="Refresh folders" onclick="refreshFolders(event)">
+                                                <i class="bi bi-arrow-clockwise"></i>
+                                            </a>
+                                        </label>
+                                        <div class="folder-select-wrapper">
+                                            <select class="form-select" id="cloudinaryFolder" name="cloudinaryFolder" onchange="handleFolderSelect(this)">
+                                                <option value="library-files">library-files (Default)</option>
+                                                <th:block th:each="folder : ${cloudinaryFolders}">
+                                                    <option th:if="${folder != 'library-files'}" th:value="${folder}" th:text="${folder}"></option>
+                                                </th:block>
+                                                <option value="custom">Custom Folder...</option>
+                                            </select>
+                                            <div class="folder-actions">
+                                                <button type="button" id="folderDeleteBtn" class="folder-delete-btn" onclick="deleteSelectedFolder()" title="Delete selected folder" style="display:none;">×</button>
+                                            </div>
+                                        </div>
+                                        <!-- Hidden CSRF token for delete -->
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" id="csrfTokenDelete">
+                                    </div>
+                                    <div class="col-md-6" id="customFolderDiv" style="display:none;">
+                                        <label for="customFolder" class="form-label">Custom Folder Name</label>
+                                        <input type="text" class="form-control" id="customFolder" name="customFolder" placeholder="Enter folder name">
+                                        <div class="form-text">Folder will be created if it doesn't exist</div>
+                                    </div>
+                                </div>
+                                
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="name" class="form-label">Display Name</label>
+                                    <input type="text" class="form-control" id="name" name="name" placeholder="Enter display name">
+                                    <div class="form-text">Leave empty to use the original filename</div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="description" class="form-label">Description</label>
+                                    <textarea class="form-control" id="description" name="description" rows="3"
+                                              placeholder="Enter file description"></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="type" class="form-label">File Type <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="type" name="type" required>
+                                        <option value="">Select file type</option>
+                                        <option th:each="fileType : ${fileTypes}"
+                                                th:value="${fileType}"
+                                                th:text="${fileType}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="category" class="form-label">Category</label>
+                                    <input type="text" class="form-control" id="category" name="category"
+                                           placeholder="Enter category (optional)">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="tags" class="form-label">Tags</label>
+                                    <input type="text" class="form-control" id="tags" name="tags"
+                                           placeholder="Enter tags (optional)">
+                                    <div class="form-text">Separate multiple tags with commas</div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-upload"></i> Upload File
+                                        </button>
+                                        <a th:href="@{/admin/files}" class="btn btn-secondary">
+                                            <i class="fas fa-times"></i> Cancel
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Storage Info -->
+                <div th:replace="admin/fragments/storage-info :: storage-info"></div>
+
+                <!-- File Type Guidelines -->
+                <div th:replace="admin/fragments/file-type-guidelines :: file-type-guidelines"></div>
+
+                <!-- Cloudinary Folders Management -->
+                <div th:replace="admin/fragments/folder-management :: folder-management"></div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

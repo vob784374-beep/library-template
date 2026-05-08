@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Receipt List</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10pt;
+            margin: 0;
+            padding: 20px;
+            background: white;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 18pt;
+            text-transform: uppercase;
+            font-family: Helvetica, Arial, sans-serif;
+            font-weight: bold;
+        }
+        .header .subtitle {
+            font-size: 12pt;
+            color: #666;
+            margin-top: 5px;
+        }
+        .info-row {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 9pt;
+            color: #666;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #f5f5f5;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 9pt;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .total-row {
+            font-weight: bold;
+            background: #e0e0e0 !important;
+        }
+        .footer {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #333;
+            text-align: right;
+            font-size: 10pt;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 8pt;
+        }
+        .status-open { background: #e3f2fd; color: #1976d2; }
+        .status-pending { background: #fff3e0; color: #f57c00; }
+        .status-resolved { background: #e8f5e9; color: #388e3c; }
+        .status-closed { background: #eceff1; color: #607d8b; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>Receipt List</h1>
+        <div class="subtitle">Library</div>
+    </div>
+    
+    <div class="info-row">
+        <div>Export Date: <span th:text="${exportDate}">2025-01-30 10:00</span></div>
+        <div>Total: <span th:text="${totalCount}">10</span> receipts</div>
+    </div>
+    
+    <!-- Tickets Table -->
+    <table>
+        <thead>
+            <tr>
+                <th class="text-center">ID</th>
+                <th>Reader</th>
+                <th>Book</th>
+                <th class="text-center">Borrow Date</th>
+                <th class="text-center">Due Date</th>
+                <th class="text-center">Return Date</th>
+                <th class="text-right">Rental Fee</th>
+                <th class="text-right">Late Fee</th>
+                <th class="text-right">Total</th>
+                <th class="text-center">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="ticket : ${tickets}">
+                <td class="text-center" th:text="'TKT-' + ${#numbers.formatInteger(ticket.id, 5)}">TKT-00001</td>
+                <td>
+                    <div th:text="${ticket.readerName ?: '-'}">John Doe</div>
+                    <small style="color: #666;" th:text="${ticket.readerUserCode ?: '-'}">LIB-001</small>
+                </td>
+                <td>
+                    <div th:text="${ticket.bookTitle ?: '-'}">Book Title</div>
+                    <small style="color: #666;" th:text="${ticket.bookCode ?: '-'}">BKN-001</small>
+                </td>
+                <td class="text-center" th:text="${ticket.borrowDate != null} ? ${#temporals.format(ticket.borrowDate, 'yyyy-MM-dd')} : '-'">2025-01-15</td>
+                <td class="text-center" th:text="${ticket.dueDate != null} ? ${#temporals.format(ticket.dueDate, 'yyyy-MM-dd')} : '-'">2025-01-29</td>
+                <td class="text-center" th:text="${ticket.returnDate != null} ? ${#temporals.format(ticket.returnDate, 'yyyy-MM-dd')} : '-'">2025-01-28</td>
+                <td class="text-right" th:text="${ticket.rentalFee != null} ? ${#numbers.formatDecimal(ticket.rentalFee * 24500, 1, 'COMMA', 0, 'POINT')} + ' VND' : '0 VND'">50.000 VND</td>
+                <td class="text-right" th:text="${ticket.lateFee != null} ? ${#numbers.formatDecimal(ticket.lateFee * 24500, 1, 'COMMA', 0, 'POINT')} + ' VND' : '0 VND'">25.000 VND</td>
+                <td class="text-right" th:text="${ticket.totalPrice != null} ? ${#numbers.formatDecimal(ticket.totalPrice * 24500, 1, 'COMMA', 0, 'POINT')} + ' VND' : '0 VND'">75.000 VND</td>
+                <td class="text-center">
+                    <span class="status-badge" 
+                          th:classappend="${ticket.status == 'RESOLVED'} ? 'status-resolved' : (${ticket.status == 'CLOSED'} ? 'status-closed' : (${ticket.status == 'PENDING'} ? 'status-pending' : 'status-open'))"
+                          th:text="${ticket.status != null} ? (${ticket.status == 'RESOLVED'} ? 'Resolved' : (${ticket.status == 'PENDING'} ? 'Pending' : (${ticket.status == 'CLOSED'} ? 'Closed' : 'Open'))) : 'Open'">
+                        Open
+                    </span>
+                </td>
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="6" class="text-right">TOTAL:</td>
+                <td class="text-right" th:text="${totalAmount}">500.000 VND</td>
+                <td colspan="3"></td>
+            </tr>
+        </tfoot>
+    </table>
+    
+    <!-- Footer -->
+    <div class="footer">
+        <div>Printed: <span th:text="${exportDate}">2025-01-30 10:00</span></div>
+        <div>Library - Library Management System</div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<div th:fragment="upload-modals">
+    <!-- New Cloudinary Folder Modal -->
+    <div class="modal fade" id="newCloudinaryFolderModal" tabindex="-1" aria-labelledby="newCloudinaryFolderModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="newCloudinaryFolderModalLabel">
+                        <i class="bi bi-folder-plus text-success"></i> Create Cloudinary Folder
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <!-- Form for creating folder -->
+                <form id="createFolderForm" th:action="@{/admin/files/create-folder}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" id="csrfToken">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="newFolderName" class="form-label">Folder Name</label>
+                            <input type="text" class="form-control" id="newFolderName" 
+                                   name="folderName"
+                                   placeholder="Enter folder name (lowercase, no spaces)" required>
+                            <div class="form-text">Folder will be created on Cloudinary immediately</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-success" onclick="createFolder(event)">
+                            <i class="bi bi-folder-plus"></i> Create
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteFolderModal" tabindex="-1" aria-labelledby="deleteFolderModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-danger">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="deleteFolderModalLabel">Delete Folder?</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="deleteFolderMessage" class="mb-2">Delete "<span id="folderNameToDelete"></span>" and all its files?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDeleteFolderBtn">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

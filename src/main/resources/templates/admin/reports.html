@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="#{reports.title}">Reports</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <h1 class="mb-4 mt-4" th:text="#{reports.title}">Reports</h1>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-book display-4 text-primary mb-3"></i>
+                        <h5 class="card-title" th:text="#{reports.inventory}">Book Inventory Report</h5>
+                        <p class="card-text" th:text="#{books.title}">Generate detailed report of all books in inventory</p>
+                        <a href="/admin/reports/books" class="btn btn-primary">
+                            <i class="bi bi-file-earmark-text me-1"></i><span th:text="#{reports.generate}">Generate Report</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-people display-4 text-success mb-3"></i>
+                        <h5 class="card-title" th:text="#{nav.readers}">Reader Activity Report</h5>
+                        <p class="card-text" th:text="#{readers.title}">View reader borrowing patterns and activity</p>
+                        <a href="/admin/reports/readers" class="btn btn-success">
+                            <i class="bi bi-file-earmark-text me-1"></i><span th:text="#{reports.generate}">Generate Report</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-arrow-left-right display-4 text-info mb-3"></i>
+                        <h5 class="card-title" th:text="#{reports.borrow.summary}">Borrowing History Report</h5>
+                        <p class="card-text" th:text="#{nav.borrows}">Comprehensive borrowing and return history</p>
+                        <a href="/admin/reports/borrows" class="btn btn-info">
+                            <i class="bi bi-file-earmark-text me-1"></i><span th:text="#{reports.generate}">Generate Report</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-calendar-check display-4 text-warning mb-3"></i>
+                        <h5 class="card-title" th:text="#{borrows.overdue}">Overdue Books Report</h5>
+                        <p class="card-text" th:text="#{books.title}">List of books that are overdue for return</p>
+                        <a href="/admin/reports/overdue" class="btn btn-warning">
+                            <i class="bi bi-file-earmark-text me-1"></i><span th:text="#{reports.generate}">Generate Report</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

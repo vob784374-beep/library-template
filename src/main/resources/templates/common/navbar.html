@@ -1,0 +1,197 @@
+<nav th:fragment="navbar" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org" class="navbar navbar-expand-lg navbar-light bg-white border-bottom fixed-top">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold text-dark" th:href="@{/admin/dashboard}">
+            <i class="bi bi-book-half me-2"></i><span th:text="#{app.title}">Library System</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/dashboard}">
+                        <i class="bi bi-house-door me-1"></i><span th:text="#{nav.dashboard}">Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/books}">
+                        <i class="bi bi-book me-1"></i><span th:text="#{nav.books}">Books</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/readers}">
+                        <i class="bi bi-people me-1"></i><span th:text="#{nav.readers}">Readers</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/borrows}">
+                        <i class="bi bi-arrow-left-right me-1"></i><span th:text="#{nav.borrows}">Borrows</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/categories}">
+                        <i class="bi bi-tags me-1"></i><span th:text="#{nav.categories}">Categories</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/reports}">
+                        <i class="bi bi-graph-up me-1"></i><span th:text="#{nav.reports.analytics}">Analytics & Reports</span>
+                    </a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAuthority('VIEW_REPORTS')">
+                    <a class="nav-link text-dark" th:href="@{/admin/report-management}">
+                        <i class="bi bi-file-earmark-text me-1"></i><span th:text="#{nav.report.management}">Report Management</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/tickets}">
+                        <i class="bi bi-ticket-perforated me-1"></i><span th:text="#{nav.tickets}">Tickets</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark" th:href="@{/admin/files}">
+                        <i class="bi bi-file-earmark me-1"></i><span th:text="#{nav.files}">Files</span>
+                    </a>
+                </li>
+            </ul>
+            <ul class="navbar-nav align-items-center">
+                <!-- Theme Toggle (No JS) -->
+                <li class="nav-item me-3" sec:authorize="isAuthenticated()">
+                    <th:block th:with="isDark=${settings != null and settings.theme == 'dark'}">
+                        <a th:href="@{/admin/settings/save(theme=${isDark ? 'light' : 'dark'}, lang=${#locale.language})}"
+                           class="nav-link" th:classappend="${isDark ? 'text-light' : 'text-dark'}" title="Toggle Dark Mode">
+                            <i th:class="${isDark ? 'bi bi-sun' : 'bi bi-moon'}"></i>
+                        </a>
+                    </th:block>
+                </li>
+                <!-- User Profile Section -->
+                <li class="nav-item dropdown me-3" sec:authorize="isAuthenticated()">
+                    <a class="nav-link dropdown-toggle text-dark d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <!-- Avatar display -->
+                        <div class="avatar-container me-2" style="width: 32px; height: 32px;">
+                            <th:block th:if="${currentUser != null and currentUser.avatar != null and currentUser.avatar.externalUrl != null}">
+                                <img th:src="${currentUser.avatar.externalUrl}" 
+                                     alt="Avatar" 
+                                     class="rounded-circle"
+                                     style="width: 32px; height: 32px; object-fit: cover;">
+                            </th:block>
+                            <th:block th:if="${currentUser != null and currentUser.avatar == null and currentUser.avatarPath != null}">
+                                <img th:src="${currentUser.avatarPath}" 
+                                     alt="Avatar" 
+                                     class="rounded-circle"
+                                     style="width: 32px; height: 32px; object-fit: cover;">
+                            </th:block>
+                            <th:block th:if="${currentUser == null or (currentUser.avatar == null and currentUser.avatarPath == null)}">
+                                <img src="https://ui-avatars.com/api/?name=User&background=0D6EFD&color=fff&size=32" 
+                                     alt="Default Avatar" 
+                                     class="rounded-circle"
+                                     style="width: 32px; height: 32px;">
+                            </th:block>
+                        </div>
+                        <th:block th:if="${currentUsername != null}">
+                            <span th:text="${currentUsername}">User</span>
+                        </th:block>
+                        <th:block th:if="${currentUsername == null}">
+                            <span sec:authentication="name">User</span>
+                        </th:block>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><h6 class="dropdown-header" th:text="#{nav.user.profile}">User Profile</h6></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <span class="dropdown-item-text">
+                                <i class="bi bi-person me-2"></i>
+                                <strong th:text="#{nav.fullname}">Full Name</strong>:
+                                <th:block th:if="${currentUser != null}">
+                                    <span th:text="${currentUser.fullName}">Full Name</span>
+                                </th:block>
+                                <th:block th:if="${currentUser == null}">
+                                    <span th:text="${currentUsername}">User</span>
+                                </th:block>
+                            </span>
+                        </li>
+                        <li>
+                            <span class="dropdown-item-text">
+                                <i class="bi bi-at me-2"></i>
+                                <strong th:text="#{nav.username}">Username</strong>:
+                                <th:block th:if="${currentUsername != null}">
+                                    <span th:text="${currentUsername}">User</span>
+                                </th:block>
+                                <th:block th:if="${currentUsername == null}">
+                                    <span sec:authentication="name">User</span>
+                                </th:block>
+                            </span>
+                        </li>
+                        <li>
+                            <span class="dropdown-item-text">
+                                <i class="bi bi-shield me-2"></i>
+                                <strong th:text="#{nav.role}">Role</strong>:
+                                <th:block th:if="${currentUser != null and currentUser.roles != null}">
+                                    <span th:each="role : ${currentUser.roles}" 
+                                          class="badge me-1"
+                                          th:classappend="${role.name == 'ADMIN' or role.name == 'MASTER'} ? 'bg-danger' : 'bg-primary'"
+                                          th:text="${role.name}">ROLE</span>
+                                </th:block>
+                                <th:block th:if="${currentUser == null or currentUser.roles == null or currentUser.roles.empty}">
+                                    <span sec:authorize="hasRole('ADMIN')" class="badge bg-danger" th:text="#{nav.admin}">Admin</span>
+                                    <span sec:authorize="hasRole('USER')" class="badge bg-primary" th:text="#{nav.user}">User</span>
+                                    <span sec:authorize="hasRole('MANAGER')" class="badge bg-success" th:text="#{nav.manager}">Manager</span>
+                                    <span sec:authorize="hasRole('MASTER')" class="badge bg-dark" th:text="#{nav.master}">Master</span>
+                                </th:block>
+                            </span>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/admin/settings}">
+                                <i class="bi bi-gear me-2"></i><span th:text="#{app.settings}">Settings</span>
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAuthority('MANAGE_USERS') or hasRole('MASTER')">
+                            <a class="dropdown-item" th:href="@{/admin/management/users}">
+                                <i class="bi bi-people me-2"></i><span th:text="#{nav.user.management}">User Management</span>
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAuthority('MANAGE_ROLES') or hasRole('MASTER')">
+                            <a class="dropdown-item" th:href="@{/admin/management/roles}">
+                                <i class="bi bi-shield-lock me-2"></i><span th:text="#{nav.role.management}">Role Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-dark btn-sm nav-button">
+                            <i class="bi bi-box-arrow-right me-1"></i><span th:text="#{app.logout}">Logout</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <style>
+        .nav-link:hover {
+            color: #0d6efd !important;
+            background-color: rgba(13, 110, 253, 0.1);
+            border-radius: 0.25rem;
+        }
+        .nav-button:hover {
+            background-color: #0d6efd !important;
+            color: white !important;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .nav-button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        .dropdown-header {
+            color: #6c757d;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</nav>
